@@ -25,28 +25,47 @@ class RegisterFragment : Fragment() {
 
     private fun setupListeners() {
         binding?.registerButton?.setOnClickListener {
-            val name = binding?.nameEditText?.text.toString()
-            val email = binding?.emailEditText?.text.toString()
+            val name = binding?.nameEditText?.text.toString().trim()
+            val email = binding?.emailEditText?.text.toString().trim()
             val password = binding?.passwordEditText?.text.toString()
 
-            if (name.isNotEmpty() && email.isNotEmpty() && password.isNotEmpty()) {
-                binding?.progressBar?.visibility = View.VISIBLE
-                binding?.registerButton?.isEnabled = false
+            binding?.errorTextView?.visibility = View.GONE
 
-                UserRepository.shared.signUp(email, password, name, null) { success ->
-                    activity?.runOnUiThread {
-                        binding?.progressBar?.visibility = View.GONE
-                        binding?.registerButton?.isEnabled = true
+            if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
+                showError("All fields are required")
+                return@setOnClickListener
+            }
 
-                        if (success) {
-                            activity?.onBackPressedDispatcher?.onBackPressed()
-                        } else {
-                            binding?.errorTextView?.text = "Registration failed"
-                            binding?.errorTextView?.visibility = View.VISIBLE
-                        }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                showError("Invalid email format")
+                return@setOnClickListener
+            }
+
+            if (password.length < 6) {
+                showError("Password must be at least 6 characters")
+                return@setOnClickListener
+            }
+
+            binding?.progressBar?.visibility = View.VISIBLE
+            binding?.registerButton?.isEnabled = false
+
+            UserRepository.shared.signUp(email, password, name, null) { success ->
+                activity?.runOnUiThread {
+                    binding?.progressBar?.visibility = View.GONE
+                    binding?.registerButton?.isEnabled = true
+
+                    if (success) {
+                        activity?.onBackPressedDispatcher?.onBackPressed()
+                    } else {
+                        showError("Registration failed. Please try again.")
                     }
                 }
             }
         }
+    }
+
+    private fun showError(message: String) {
+        binding?.errorTextView?.text = message
+        binding?.errorTextView?.visibility = View.VISIBLE
     }
 }
