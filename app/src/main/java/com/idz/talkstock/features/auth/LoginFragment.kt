@@ -1,9 +1,14 @@
 package com.idz.talkstock.features.auth
 
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.UnderlineSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.Navigation
@@ -21,6 +26,7 @@ class LoginFragment : Fragment() {
     ): View? {
         binding = FragmentLoginBinding.inflate(layoutInflater, container, false)
 
+        setupRegisterLink()
         setupListeners()
         observeViewModel()
         viewModel.checkAutoLogin()
@@ -28,9 +34,25 @@ class LoginFragment : Fragment() {
         return binding?.root
     }
 
+    private fun setupRegisterLink() {
+        val fullText = "Don't have an account? Sign Up"
+        val spannable = SpannableString(fullText)
+        val start = fullText.indexOf("Sign Up")
+        val end = start + "Sign Up".length
+
+        context?.let { ctx ->
+            spannable.setSpan(
+                ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.primary_blue)),
+                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        spannable.setSpan(UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        binding?.registerLink?.text = spannable
+    }
+
     private fun setupListeners() {
         binding?.loginButton?.setOnClickListener {
-            val email = binding?.emailEditText?.text.toString()
+            val email = binding?.emailEditText?.text.toString().trim()
             val password = binding?.passwordEditText?.text.toString()
 
             if (email.isNotEmpty() && password.isNotEmpty()) {
@@ -67,3 +89,4 @@ class LoginFragment : Fragment() {
         }
     }
 }
+
