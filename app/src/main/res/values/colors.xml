@@ -3,4 +3,15 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="ic_launcher_background">#1B5E20</color>
+
+    <!-- TalkStock Brand Colors -->
+    <color name="primary_blue">#3B82F6</color>
+    <color name="primary_blue_dark">#2563EB</color>
+    <color name="primary_blue_light">#60A5FA</color>
+    <color name="text_primary">#1F2937</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="input_stroke">#D1D5DB</color>
+    <color name="input_stroke_focused">#3B82F6</color>
+    <color name="background_white">#FFFFFF</color>
+    <color name="error_red">#EF4444</color>
 </resources>

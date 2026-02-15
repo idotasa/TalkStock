@@ -1,6 +1,7 @@
 package com.idz.talkstock.base
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -36,9 +37,16 @@ class MainActivity : AppCompatActivity() {
         val navHost = supportFragmentManager.findFragmentById(R.id.mainNavHost) as? NavHostFragment
         navController = navHost?.navController
 
-        navController?.let {
+        navController?.let { controller ->
             binding?.bottomNavigation?.let { bottomNav ->
-                NavigationUI.setupWithNavController(bottomNav, it)
+                NavigationUI.setupWithNavController(bottomNav, controller)
+            }
+
+            // Hide bottom nav on auth screens (login, register)
+            controller.addOnDestinationChangedListener { _, destination, _ ->
+                val authScreens = setOf(R.id.loginFragment, R.id.registerFragment)
+                binding?.bottomNavigation?.visibility =
+                    if (destination.id in authScreens) View.GONE else View.VISIBLE
             }
         }
     }
@@ -47,3 +55,4 @@ class MainActivity : AppCompatActivity() {
         return navController?.navigateUp() ?: false || super.onSupportNavigateUp()
     }
 }
+
