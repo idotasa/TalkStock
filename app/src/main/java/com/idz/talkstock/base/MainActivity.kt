@@ -2,7 +2,10 @@ package com.idz.talkstock.base
 
 import android.os.Bundle
 import android.view.View
+<<<<<<< HEAD
 import android.widget.ImageView
+=======
+>>>>>>> c30ea11e8782a5af10ec9bc14dcbbae2b5580e69
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -26,6 +29,7 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(binding?.root)
 
+<<<<<<< HEAD
         ViewCompat.setOnApplyWindowInsetsListener(binding!!.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
@@ -36,6 +40,11 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding!!.bottomNavigation) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, systemBars.bottom)
+=======
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+>>>>>>> c30ea11e8782a5af10ec9bc14dcbbae2b5580e69
             insets
         }
         setupNavigation()
@@ -48,6 +57,7 @@ class MainActivity : AppCompatActivity() {
         navController?.let { controller ->
             binding?.bottomNavigation?.let { bottomNav ->
                 NavigationUI.setupWithNavController(bottomNav, controller)
+<<<<<<< HEAD
 
                 // Remove tint only from the Add button's icon so the blue circle renders properly,
                 // while all other icons keep the normal itemIconTintList (blue/gray selector from XML)
@@ -70,6 +80,15 @@ class MainActivity : AppCompatActivity() {
                 val authScreens = setOf(R.id.loginFragment, R.id.registerFragment)
                 val visibility = if (destination.id in authScreens) View.GONE else View.VISIBLE
                 binding?.bottomNavigation?.visibility = visibility
+=======
+            }
+
+            // Hide bottom nav on auth screens (login, register)
+            controller.addOnDestinationChangedListener { _, destination, _ ->
+                val authScreens = setOf(R.id.loginFragment, R.id.registerFragment)
+                binding?.bottomNavigation?.visibility =
+                    if (destination.id in authScreens) View.GONE else View.VISIBLE
+>>>>>>> c30ea11e8782a5af10ec9bc14dcbbae2b5580e69
             }
         }
     }
@@ -78,3 +97,7 @@ class MainActivity : AppCompatActivity() {
         return navController?.navigateUp() ?: false || super.onSupportNavigateUp()
     }
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> c30ea11e8782a5af10ec9bc14dcbbae2b5580e69
