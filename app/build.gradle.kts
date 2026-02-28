@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,8 +7,6 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.kotlin.kapt)
 }
-
-import java.util.Properties
 
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
@@ -18,9 +18,7 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace = "com.idz.talkstock"
-    compileSdk {
-        version = release(36)
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.idz.talkstock"
