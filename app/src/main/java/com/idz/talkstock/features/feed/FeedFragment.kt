@@ -6,9 +6,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+<<<<<<< HEAD
+import androidx.recyclerview.widget.LinearLayoutManager
+=======
 import androidx.navigation.Navigation
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
+>>>>>>> c30ea11e8782a5af10ec9bc14dcbbae2b5580e69
 import com.idz.talkstock.databinding.FragmentFeedBinding
 import com.idz.talkstock.model.Post
 
@@ -51,11 +55,15 @@ class FeedFragment : Fragment() {
             refreshData()
         }
 
+<<<<<<< HEAD
+
+=======
         binding?.addPostFab?.setOnClickListener {
             view?.let {
                 Navigation.findNavController(it).navigate(R.id.action_feedFragment_to_addPostFragment)
             }
         }
+>>>>>>> c30ea11e8782a5af10ec9bc14dcbbae2b5580e69
 
         observePosts()
     }
