@@ -21,6 +21,7 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentHotStocksBinding.bind(view)
+        Toast.makeText(requireContext(), "HotStocksFragment OPENED", Toast.LENGTH_SHORT).show()
 
         val repo = HotStocksRepository()
         vm = ViewModelProvider(this, HotStocksVmFactory(repo))[HotStocksViewModel::class.java]
@@ -54,7 +55,8 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
             }
         }
 
-        android.util.Log.d("HotStocks", "HotStocksFragment opened")
+        android.util.Log.d("HotStocks", "BuildConfig key len=${com.idz.talkstock.BuildConfig.FINNHUB_API_KEY.length} keyStart=${com.idz.talkstock.BuildConfig.FINNHUB_API_KEY.take(4)}")
+        Toast.makeText(requireContext(), "KEY len=${com.idz.talkstock.BuildConfig.FINNHUB_API_KEY.length}", Toast.LENGTH_SHORT).show()
         vm.load()
     }
 
