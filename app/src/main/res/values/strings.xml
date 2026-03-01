@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TalkStock</string>
+    <string name="price_format">$%.2f</string>
+    <string name="percent_format">%s%.2f%%</string>
 </resources>
