@@ -21,7 +21,6 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentHotStocksBinding.bind(view)
-        Toast.makeText(requireContext(), "HotStocksFragment OPENED", Toast.LENGTH_SHORT).show()
 
         val repo = HotStocksRepository()
         vm = ViewModelProvider(this, HotStocksVmFactory(repo))[HotStocksViewModel::class.java]

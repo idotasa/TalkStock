@@ -1,3 +1,4 @@
+/*
 package com.idz.talkstock.features.market
 
 import android.util.Log
@@ -65,3 +66,5 @@ class StockViewModel : ViewModel() {
         }
     }
 }
+
+*/

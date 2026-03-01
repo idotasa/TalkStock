@@ -1,5 +1,5 @@
 package com.idz.talkstock.features.market
-
+/*
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -59,3 +59,4 @@ class MarketFragment : Fragment() {
         }
     }
 }
+*/
