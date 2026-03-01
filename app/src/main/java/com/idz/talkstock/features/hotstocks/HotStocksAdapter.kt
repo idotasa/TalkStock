@@ -51,6 +51,13 @@ class HotStocksAdapter(
             binding.tvChangePct.text =
                 itemView.context.getString(R.string.percent_format, sign, abs(pct))
 
+            val colorRes = if (pct >= 0) {
+                android.R.color.holo_green_dark
+            } else {
+                android.R.color.holo_red_dark
+            }
+            binding.tvChangePct.setTextColor(itemView.context.getColor(colorRes))
+
             binding.root.setOnClickListener {
                 onClick(item.symbol)
             }

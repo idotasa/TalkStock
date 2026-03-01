@@ -35,7 +35,6 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
         binding.recyclerHotStocks.adapter = adapter
 
         vm.state.observe(viewLifecycleOwner) { state ->
-            android.util.Log.d("HotStocks", "State = $state")
             when (state) {
                 HotStocksState.Loading -> {
                     binding.progressHotStocks.visibility = View.VISIBLE
@@ -55,8 +54,6 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
             }
         }
 
-        android.util.Log.d("HotStocks", "BuildConfig key len=${com.idz.talkstock.BuildConfig.FINNHUB_API_KEY.length} keyStart=${com.idz.talkstock.BuildConfig.FINNHUB_API_KEY.take(4)}")
-        Toast.makeText(requireContext(), "KEY len=${com.idz.talkstock.BuildConfig.FINNHUB_API_KEY.length}", Toast.LENGTH_SHORT).show()
         vm.load()
     }
 
