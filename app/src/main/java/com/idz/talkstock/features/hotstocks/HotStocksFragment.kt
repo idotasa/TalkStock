@@ -26,7 +26,6 @@ class HotStocksViewModel(
                 val cached = repo.loadCached()
                 if (cached.isNotEmpty()) _state.value = HotStocksState.Ready(cached)
 
-                // ואז רענון
                 val fresh = repo.refreshTop10()
                 _state.value = HotStocksState.Ready(fresh)
             } catch (e: Exception) {

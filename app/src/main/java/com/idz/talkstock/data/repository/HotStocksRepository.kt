@@ -2,6 +2,7 @@ package com.idz.talkstock.data.repository
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.idz.talkstock.data.networking.NetworkClient
+import com.idz.talkstock.model.HotStockItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await

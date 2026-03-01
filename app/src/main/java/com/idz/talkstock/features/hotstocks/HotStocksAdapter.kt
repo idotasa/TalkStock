@@ -3,7 +3,9 @@ package com.idz.talkstock.features.hotstocks
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.*
+import com.idz.talkstock.R
 import com.idz.talkstock.databinding.ItemHotStockBinding
+import com.idz.talkstock.model.HotStockItem
 import kotlin.math.abs
 
 class HotStocksAdapter(
@@ -40,11 +42,14 @@ class HotStocksAdapter(
             binding.tvRank.text = rank.toString()
             binding.tvSymbol.text = item.symbol
             binding.tvName.text = item.name
-            binding.tvPrice.text = "$%.2f".format(item.price)
+            binding.tvPrice.text =
+                itemView.context.getString(R.string.price_format, item.price)
 
             val pct = item.percentChange
             val sign = if (pct >= 0) "+" else "-"
-            binding.tvChangePct.text = "$sign%.2f%%".format(abs(pct))
+
+            binding.tvChangePct.text =
+                itemView.context.getString(R.string.percent_format, sign, abs(pct))
 
             binding.root.setOnClickListener {
                 onClick(item.symbol)
