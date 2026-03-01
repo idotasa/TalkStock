@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.data.repository.HotStocksRepository
 import com.idz.talkstock.databinding.FragmentHotStocksBinding
@@ -29,16 +30,22 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
             Toast.makeText(requireContext(), "Clicked: $symbol", Toast.LENGTH_SHORT).show()
         }
 
+        binding.recyclerHotStocks.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerHotStocks.adapter = adapter
 
         vm.state.observe(viewLifecycleOwner) { state ->
+            android.util.Log.d("HotStocks", "State = $state")
             when (state) {
-                is HotStocksState.Loading -> {
+                HotStocksState.Loading -> {
                     binding.progressHotStocks.visibility = View.VISIBLE
                 }
                 is HotStocksState.Ready -> {
                     binding.progressHotStocks.visibility = View.GONE
                     adapter.submitList(state.items)
+
+                    if (state.items.isEmpty()) {
+                        Toast.makeText(requireContext(), "Loaded but list is empty", Toast.LENGTH_SHORT).show()
+                    }
                 }
                 is HotStocksState.Error -> {
                     binding.progressHotStocks.visibility = View.GONE
@@ -47,6 +54,7 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
             }
         }
 
+        android.util.Log.d("HotStocks", "HotStocksFragment opened")
         vm.load()
     }
 
