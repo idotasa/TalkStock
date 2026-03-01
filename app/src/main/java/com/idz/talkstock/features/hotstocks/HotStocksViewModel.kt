@@ -22,7 +22,6 @@ class HotStocksViewModel(
         viewModelScope.launch {
             _state.value = HotStocksState.Loading
             try {
-                // קודם cache
                 val cached = repo.loadCached()
                 if (cached.isNotEmpty()) _state.value = HotStocksState.Ready(cached)
 
