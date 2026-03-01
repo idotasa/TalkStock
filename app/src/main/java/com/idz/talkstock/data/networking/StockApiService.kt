@@ -10,12 +10,12 @@ interface StockApiService {
     @GET("quote")
     suspend fun getStockQuote(
         @Query("symbol") symbol: String,
-        @Query("token") token: String
+        @Query("token") token: String = NetworkClient.FINNHUB_API_KEY
     ): Stock
 
     @GET("search")
     suspend fun searchStocks(
         @Query("q") query: String,
-        @Query("token") token: String
+        @Query("token") token: String = NetworkClient.FINNHUB_API_KEY
     ): StockSearchResult
 }
