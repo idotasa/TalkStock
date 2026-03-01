@@ -12,8 +12,7 @@ object NetworkClient {
 
     // FMP
     val FMP_API_KEY = BuildConfig.FMP_API_KEY
-    const val FMP_MARKET_URL =
-        "https://financialmodelingprep.com/api/v3/stock_market/actives"
+    const val FMP_MARKET_URL = "https://financialmodelingprep.com/stable/most-actives"
 
     val stockApiClient: StockApiService by lazy {
         val retrofit = Retrofit.Builder()

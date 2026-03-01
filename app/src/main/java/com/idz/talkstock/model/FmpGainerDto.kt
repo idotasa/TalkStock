@@ -1,10 +1,10 @@
 package com.idz.talkstock.model
 
-import com.google.gson.JsonElement
+import com.google.gson.annotations.SerializedName
 
 data class FmpGainerDto(
-    val symbol: String?,
-    val name: String?,
-    val price: Double?,
-    val changesPercentage: JsonElement?
+    @SerializedName("symbol") val symbol: String?,
+    @SerializedName("name") val name: String?,
+    @SerializedName("price") val price: Double?,
+    @SerializedName("changesPercentage") val changesPercentage: String?
 )

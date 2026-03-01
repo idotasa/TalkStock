@@ -18,18 +18,14 @@ class HotStocksRepository(
             throw IllegalStateException("FMP_API_KEY missing in local.properties")
         }
 
-        val gainers = NetworkClient.stockApiClient.getTopGainers()
+        val list = NetworkClient.stockApiClient.getMarketList()
 
-        val top10 = gainers.mapNotNull { g ->
-            try {
-                val symbol = g.symbol ?: return@mapNotNull null
-                val name = g.name ?: symbol
-                val price = g.price ?: return@mapNotNull null
-                val pct = parseChangesPercentage(g.changesPercentage as String?) ?: 0.0
-                HotStockItem(symbol, name, price, pct)
-            } catch (_: Exception) {
-                null
-            }
+        val top10 = list.mapNotNull { g ->
+            val symbol = g.symbol ?: return@mapNotNull null
+            val name = g.name ?: symbol
+            val price = g.price ?: return@mapNotNull null
+            val pct = parseChangesPercentage(g.changesPercentage) ?: 0.0
+            HotStockItem(symbol, name, price, pct)
         }.take(10)
 
         val payload = mapOf(

@@ -27,7 +27,7 @@ interface StockApiService {
 
     // --- FMP (רשימת Top Gainers אמיתית) ---
     @GET
-    suspend fun getTopGainers(
+    suspend fun getMarketList(
         @Url url: String = NetworkClient.FMP_MARKET_URL,
         @Query("apikey") apiKey: String = NetworkClient.FMP_API_KEY
     ): List<FmpGainerDto>
