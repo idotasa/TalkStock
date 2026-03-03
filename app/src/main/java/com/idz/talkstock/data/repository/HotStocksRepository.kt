@@ -5,7 +5,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.idz.talkstock.data.networking.NetworkClient
 import com.idz.talkstock.model.HotStockItem
 import kotlinx.coroutines.tasks.await
-import retrofit2.HttpException
 
 class HotStocksRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -40,7 +39,6 @@ class HotStocksRepository(
             "updatedAt" to System.currentTimeMillis()
         )
 
-        // לא להפיל אם firebase בעייתי
         try {
             collection.document("today").set(payload).await()
         } catch (e: Exception) {

@@ -26,7 +26,6 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
         vm = ViewModelProvider(this, HotStocksVmFactory(repo))[HotStocksViewModel::class.java]
 
         adapter = HotStocksAdapter { symbol ->
-            // TODO: כאן תעשה ניווט למסך פרטים עם SafeArgs
             Toast.makeText(requireContext(), "Clicked: $symbol", Toast.LENGTH_SHORT).show()
         }
 

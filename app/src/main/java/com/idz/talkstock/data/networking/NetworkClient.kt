@@ -16,7 +16,7 @@ object NetworkClient {
 
     val stockApiClient: StockApiService by lazy {
         val retrofit = Retrofit.Builder()
-            .baseUrl(FINNHUB_BASE_URL) // נשאר Finnhub
+            .baseUrl(FINNHUB_BASE_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
 

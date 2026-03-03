@@ -8,24 +8,7 @@ import retrofit2.http.Query
 import retrofit2.http.Url
 
 interface StockApiService {
-
-    // --- FINNHUB (נשאר לפרטים/חיפוש) --
-    /*
-    @GET("quote")
-    suspend fun getStockQuote(
-        @Query("symbol") symbol: String,
-        @Query("token") token: String = NetworkClient.FINNHUB_API_KEY
-    ): Stock
-
-    @GET("search")
-    suspend fun searchStocks(
-        @Query("q") query: String,
-        @Query("token") token: String = NetworkClient.FINNHUB_API_KEY
-    ): StockSearchResult
-
-    */
-
-    // --- FMP (רשימת Top Gainers אמיתית) ---
+    // --- FMP ---
     @GET
     suspend fun getMarketList(
         @Url url: String = NetworkClient.FMP_MARKET_URL,
