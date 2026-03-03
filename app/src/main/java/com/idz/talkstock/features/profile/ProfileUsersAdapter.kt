@@ -2,6 +2,8 @@ package com.idz.talkstock.features.profile
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.view.View
+import android.util.Log
 import androidx.recyclerview.widget.RecyclerView
 import com.idz.talkstock.databinding.RowProfileUserBinding
 import com.idz.talkstock.model.User
@@ -40,8 +42,16 @@ class ProfileUsersAdapter(
             b.ivAvatar.setImageResource(android.R.drawable.sym_def_app_icon)
         }
 
-        b.btnFollow.text = if (item.isFollowing) "Unfollow" else "Follow"
-        b.btnFollow.setOnClickListener { onFollowToggle(item) }
+        if (item.isFollowing) {
+            b.btnFollowFilled.visibility = View.GONE
+            b.btnFollowOutlined.visibility = View.VISIBLE
+        } else {
+            b.btnFollowFilled.visibility = View.VISIBLE
+            b.btnFollowOutlined.visibility = View.GONE
+        }
+
+        b.btnFollowFilled.setOnClickListener { onFollowToggle(item) }
+        b.btnFollowOutlined.setOnClickListener { onFollowToggle(item) }
     }
 
     fun submit(newItems: List<UserUi>) {

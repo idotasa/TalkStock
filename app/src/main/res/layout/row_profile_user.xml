@@ -23,25 +23,37 @@
         android:textStyle="bold"
         app:layout_constraintStart_toEndOf="@+id/ivAvatar"
         app:layout_constraintTop_toTopOf="@+id/ivAvatar"
-        app:layout_constraintEnd_toStartOf="@+id/btnFollow" />
+        app:layout_constraintEnd_toStartOf="@+id/btnFollowFilled" />
 
     <TextView
         android:id="@+id/tvHandle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
-        android:text="@sarahinvests"
+        android:text="/@sarahinvests"
         android:textSize="12sp"
         app:layout_constraintStart_toEndOf="@+id/ivAvatar"
         app:layout_constraintTop_toBottomOf="@+id/tvName"
-        app:layout_constraintEnd_toStartOf="@+id/btnFollow" />
+        app:layout_constraintEnd_toStartOf="@+id/btnFollowFilled" />
+
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnFollow"
-        android:layout_width="110dp"
-        android:layout_height="36dp"
+        android:id="@+id/btnFollowFilled"
+        style="@style/FollowButton"
+        android:layout_width="90dp"
+        android:layout_height="32dp"
         android:text="Follow"
-        app:cornerRadius="12dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/ivAvatar"
+        app:layout_constraintBottom_toBottomOf="@+id/ivAvatar" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnFollowOutlined"
+        style="@style/FollowButton.Outlined"
+        android:layout_width="90dp"
+        android:layout_height="32dp"
+        android:text="Unfollow"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/ivAvatar"
         app:layout_constraintBottom_toBottomOf="@+id/ivAvatar" />
