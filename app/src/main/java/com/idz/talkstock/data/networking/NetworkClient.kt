@@ -8,8 +8,11 @@ object NetworkClient {
 
     private const val FINNHUB_BASE_URL = "https://finnhub.io/api/v1/"
 
-    // Key is now securely injected from local.properties via BuildConfig
-    val FINNHUB_API_KEY = BuildConfig.FINNHUB_API_KEY
+    //val FINNHUB_API_KEY = BuildConfig.FINNHUB_API_KEY
+
+    // FMP
+    val FMP_API_KEY = BuildConfig.FMP_API_KEY
+    const val FMP_MARKET_URL = "https://financialmodelingprep.com/stable/most-actives"
 
     val stockApiClient: StockApiService by lazy {
         val retrofit = Retrofit.Builder()

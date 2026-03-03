@@ -17,7 +17,7 @@
         android:title="" />
 
     <item
-        android:id="@+id/marketFragment"
+        android:id="@+id/hotStocksFragment"
         android:icon="@drawable/ic_nav_hotstocks"
         android:title="HotStocks" />
 

@@ -10,6 +10,7 @@ class StockRepository private constructor() {
         val shared = StockRepository()
     }
 
+    /*
     suspend fun getStockQuote(symbol: String): Stock {
         return NetworkClient.stockApiClient.getStockQuote(
             symbol = symbol,
@@ -23,4 +24,5 @@ class StockRepository private constructor() {
             token = NetworkClient.FINNHUB_API_KEY
         )
     }
+     */
 }
