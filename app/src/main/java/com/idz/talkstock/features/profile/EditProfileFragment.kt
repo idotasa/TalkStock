@@ -1,31 +1,89 @@
 package com.idz.talkstock.features.profile
 
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.os.Build
 import android.os.Bundle
-import android.view.LayoutInflater
+import android.provider.MediaStore
 import android.view.View
-import android.view.ViewGroup
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentEditProfileBinding
+import com.squareup.picasso.Picasso
 
-class EditProfileFragment : Fragment() {
+class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
 
-    private var binding: FragmentEditProfileBinding? = null
+    private var _binding: FragmentEditProfileBinding? = null
+    private val binding get() = _binding!!
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentEditProfileBinding.inflate(layoutInflater, container, false)
+    private val vm: EditProfileViewModel by viewModels()
 
-        setupListeners()
+    private var pickedAvatarBitmap: Bitmap? = null
 
-        return binding?.root
+    private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+
+        val bmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val source = ImageDecoder.createSource(requireContext().contentResolver, uri)
+            ImageDecoder.decodeBitmap(source)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaStore.Images.Media.getBitmap(requireContext().contentResolver, uri)
+        }
+
+        pickedAvatarBitmap = bmp
+        binding.ivAvatar.setImageBitmap(bmp)
     }
 
-    private fun setupListeners() {
-        binding?.saveButton?.setOnClickListener {
-            // TODO: Save updated profile
-            activity?.onBackPressedDispatcher?.onBackPressed()
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentEditProfileBinding.bind(view)
+
+        binding.btnPickImage.setOnClickListener {
+            pickImage.launch("image/*")
         }
+
+        binding.btnSave.setOnClickListener {
+            vm.save(
+                displayName = binding.etDisplayName.text?.toString().orEmpty(),
+                avatarBitmap = pickedAvatarBitmap
+            )
+        }
+
+        vm.isLoading.observe(viewLifecycleOwner) { loading ->
+            binding.progress.visibility = if (loading) View.VISIBLE else View.GONE
+            binding.btnSave.isEnabled = !loading
+        }
+
+        vm.me.observe(viewLifecycleOwner) { user ->
+            if (user == null) return@observe
+            binding.etDisplayName.setText(user.displayName)
+
+            // אם לא בחרו תמונה חדשה - נציג existing
+            if (pickedAvatarBitmap == null && !user.avatarUrl.isNullOrBlank()) {
+                Picasso.get().load(user.avatarUrl).fit().centerCrop().into(binding.ivAvatar)
+            }
+        }
+
+        vm.saved.observe(viewLifecycleOwner) { saved ->
+            if (!saved) return@observe
+            Toast.makeText(requireContext(), "Profile updated", Toast.LENGTH_SHORT).show()
+            findNavController().popBackStack()
+        }
+
+        vm.error.observe(viewLifecycleOwner) { msg ->
+            if (!msg.isNullOrBlank()) Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+        }
+
+        vm.loadMe()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

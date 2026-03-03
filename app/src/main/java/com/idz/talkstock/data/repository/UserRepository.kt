@@ -98,4 +98,49 @@ class UserRepository private constructor() {
             }
         }
     }
+
+    fun updateProfile(displayName: String, avatar: Bitmap?, completion: BooleanCompletion) {
+        val uid = getCurrentUserId()
+        val currentEmail = firebaseAuth.getCurrentUser()?.email
+
+        if (uid == null || currentEmail.isNullOrBlank()) {
+            completion(false)
+            return
+        }
+
+        if (avatar != null) {
+            firebaseStorage.uploadImage(avatar, "avatars/$uid.jpg") { avatarUrl ->
+                updateUserDoc(uid, currentEmail, displayName, avatarUrl, completion)
+            }
+        } else {
+            // לא משנים תמונה
+            getUserById(uid) { existing ->
+                val keepAvatarUrl = existing?.avatarUrl
+                updateUserDoc(uid, currentEmail, displayName, keepAvatarUrl, completion)
+            }
+        }
+    }
+
+    private fun updateUserDoc(
+        uid: String,
+        email: String,
+        displayName: String,
+        avatarUrl: String?,
+        completion: BooleanCompletion
+    ) {
+        val user = User(id = uid, email = email, displayName = displayName, avatarUrl = avatarUrl)
+
+        db.collection(USERS_COLLECTION)
+            .document(uid)
+            .set(user.toJson)
+            .addOnSuccessListener {
+                executor.execute {
+                    database.userDao.insertUser(user)
+                }
+                completion(true)
+            }
+            .addOnFailureListener {
+                completion(false)
+            }
+    }
 }

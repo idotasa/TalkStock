@@ -1,60 +1,74 @@
 package com.idz.talkstock.features.profile
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.Navigation
+import androidx.navigation.fragment.findNavController
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
-import com.idz.talkstock.features.auth.AuthViewModel
-import com.idz.talkstock.utils.extensions.loadUrl
+import com.squareup.picasso.Picasso
+import android.view.ContextThemeWrapper
+import androidx.appcompat.widget.PopupMenu
 
-class ProfileFragment : Fragment() {
+class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
-    private var binding: FragmentProfileBinding? = null
-    private val viewModel: ProfileViewModel by viewModels()
-    private val authViewModel: AuthViewModel by viewModels()
+    private var _binding: FragmentProfileBinding? = null
+    private val binding get() = _binding!!
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentProfileBinding.inflate(layoutInflater, container, false)
+    private val vm: ProfileViewModel by viewModels()
 
-        setupListeners()
-        observeViewModel()
-        viewModel.loadCurrentUser()
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentProfileBinding.bind(view)
 
-        return binding?.root
+        binding.btnEditProfile.setOnClickListener {
+            findNavController().navigate(R.id.action_profileFragment_to_editProfileFragment)
+        }
+
+        binding.btnLogout.setOnClickListener { v ->
+            val wrapper = ContextThemeWrapper(requireContext(), R.style.SmallPopupMenu)
+            val popup = PopupMenu(wrapper, v)
+
+            popup.menu.add("Logout").setOnMenuItemClickListener {
+                vm.signOut()
+                findNavController().navigate(R.id.action_profileFragment_to_loginFragment)
+                true
+            }
+
+            popup.show()
+        }
+
+        vm.isLoading.observe(viewLifecycleOwner) { loading ->
+            binding.progress.visibility = if (loading) View.VISIBLE else View.GONE
+        }
+
+        vm.me.observe(viewLifecycleOwner) { user ->
+            if (user == null) return@observe
+
+            binding.tvDisplayName.text = user.displayName
+            binding.tvBio.text = user.email
+
+            if (!user.avatarUrl.isNullOrBlank()) {
+                Picasso.get()
+                    .load(user.avatarUrl)
+                    .fit()
+                    .centerCrop()
+                    .into(binding.ivAvatar)
+            } else {
+                binding.ivAvatar.setImageResource(android.R.drawable.sym_def_app_icon)
+            }
+
+            binding.tvPostsCount.text = "0"
+            binding.tvFollowersCount.text = "0"
+            binding.tvFollowingCount.text = "0"
+        }
+
+        vm.loadMyProfile()
     }
 
-    private fun setupListeners() {
-        binding?.editProfileButton?.setOnClickListener {
-            view?.let {
-                Navigation.findNavController(it).navigate(R.id.action_profileFragment_to_editProfileFragment)
-            }
-        }
-
-        binding?.logoutButton?.setOnClickListener {
-            authViewModel.signOut()
-            view?.let {
-                Navigation.findNavController(it).navigate(R.id.action_profileFragment_to_loginFragment)
-            }
-        }
-    }
-
-    private fun observeViewModel() {
-        viewModel.user.observe(viewLifecycleOwner) { user ->
-            user?.let {
-                binding?.userName?.text = it.displayName
-                binding?.userEmail?.text = it.email
-                it.avatarUrl?.let { url ->
-                    binding?.userAvatar?.loadUrl(url)
-                }
-            }
-        }
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }
