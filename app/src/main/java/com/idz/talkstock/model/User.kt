@@ -11,10 +11,14 @@ data class User(
 
     val email: String,
     val displayName: String,
-    val avatarUrl: String?
+    val avatarUrl: String?,
+    val followersCount: Long = 0,
+    val followingCount: Long = 0
 ) {
 
     companion object {
+        const val FOLLOWERS_COUNT_KEY = "followersCount"
+        const val FOLLOWING_COUNT_KEY = "followingCount"
 
         const val ID_KEY = "id"
         const val EMAIL_KEY = "email"
@@ -26,12 +30,16 @@ data class User(
             val email = json[EMAIL_KEY] as String
             val displayName = json[DISPLAY_NAME_KEY] as String
             val avatarUrl = json[AVATAR_URL_KEY] as String?
+            val followersCount = (json[FOLLOWERS_COUNT_KEY] as? Number)?.toLong() ?: 0L
+            val followingCount = (json[FOLLOWING_COUNT_KEY] as? Number)?.toLong() ?: 0L
 
             return User(
                 id = id,
                 email = email,
                 displayName = displayName,
-                avatarUrl = avatarUrl
+                avatarUrl = avatarUrl,
+                followersCount = followersCount,
+                followingCount = followingCount
             )
         }
     }
@@ -41,6 +49,8 @@ data class User(
             ID_KEY to id,
             EMAIL_KEY to email,
             DISPLAY_NAME_KEY to displayName,
-            AVATAR_URL_KEY to avatarUrl
+            AVATAR_URL_KEY to avatarUrl,
+            FOLLOWERS_COUNT_KEY to followersCount,
+            FOLLOWING_COUNT_KEY to followingCount
         )
 }
