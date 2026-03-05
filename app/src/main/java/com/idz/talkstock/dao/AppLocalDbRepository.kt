@@ -5,8 +5,9 @@ import androidx.room.RoomDatabase
 import com.idz.talkstock.model.Post
 import com.idz.talkstock.model.User
 import com.idz.talkstock.model.WatchlistItem
+import com.idz.talkstock.model.StockQuoteEntity
 
-@Database(entities = [Post::class, User::class, WatchlistItem::class], version = 1)
+@Database(entities = [Post::class, User::class, WatchlistItem::class, StockQuoteEntity::class], version = 2)
 abstract class AppLocalDbRepository : RoomDatabase() {
     abstract val postDao: PostDao
     abstract val userDao: UserDao

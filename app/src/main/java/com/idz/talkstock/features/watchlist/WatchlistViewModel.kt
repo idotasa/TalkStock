@@ -1,23 +1,51 @@
 package com.idz.talkstock.features.watchlist
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.ViewModel
-import com.idz.talkstock.data.repository.UserRepository
+import androidx.lifecycle.*
 import com.idz.talkstock.data.repository.WatchlistRepository
-import com.idz.talkstock.model.WatchlistItem
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
-class WatchlistViewModel : ViewModel() {
+class WatchlistViewModel(
+    private val repo: WatchlistRepository = WatchlistRepository()
+) : ViewModel() {
 
-    private val userId = UserRepository.shared.getCurrentUserId() ?: ""
+    val items: LiveData<List<WatchlistUiItem>> =
+        repo.observeWatchlistWithQuotes()
+            .map { rows ->
+                rows.map { r ->
+                    WatchlistUiItem(
+                        symbol = r.symbol,
+                        companyName = r.companyName,
+                        priceText = r.price?.let { "$" + String.format("%.2f", it) } ?: "--",
+                        changeText = r.change?.let { String.format("%+.2f", it) } ?: "--",
+                        percentText = r.changePercent?.let { String.format("%+.2f%%", it) } ?: "",
+                        isUp = (r.change ?: 0.0) >= 0
+                    )
+                }
+            }.asLiveData()
 
-    val watchlist: LiveData<MutableList<WatchlistItem>> = WatchlistRepository.shared.getWatchlist(userId)
-
-    fun addItem(symbol: String, companyName: String) {
-        val item = WatchlistItem(symbol = symbol, companyName = companyName, userId = userId)
-        WatchlistRepository.shared.addToWatchlist(item)
+    fun initialSync() {
+        viewModelScope.launch { repo.syncFromFirestoreToRoom() }
     }
 
-    fun removeItem(item: WatchlistItem) {
-        WatchlistRepository.shared.removeFromWatchlist(item)
+    fun refreshQuotes(currentSymbols: List<String>) {
+        viewModelScope.launch { repo.refreshQuotes(currentSymbols) }
+    }
+
+    fun add(symbol: String, companyName: String) {
+        viewModelScope.launch { repo.addToWatchlist(symbol, companyName) }
+    }
+
+    fun remove(symbol: String) {
+        viewModelScope.launch { repo.removeFromWatchlist(symbol) }
     }
 }
+
+data class WatchlistUiItem(
+    val symbol: String,
+    val companyName: String,
+    val priceText: String,
+    val changeText: String,
+    val percentText: String,
+    val isUp: Boolean
+)
