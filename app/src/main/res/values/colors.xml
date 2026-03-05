@@ -14,4 +14,8 @@
     <color name="input_stroke_focused">#3B82F6</color>
     <color name="background_white">#FFFFFF</color>
     <color name="error_red">#EF4444</color>
+
+    <!-- Stock Movement -->
+    <color name="stock_up">#16A34A</color>
+    <color name="stock_down">#DC2626</color>
 </resources>

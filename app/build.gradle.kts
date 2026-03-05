@@ -28,7 +28,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "FMP_API_KEY", "\"${localProperties.getProperty("FMP_API_KEY") ?: ""}\"")    }
+        buildConfigField("String", "FMP_API_KEY", "\"${localProperties.getProperty("FMP_API_KEY") ?: ""}\"")
+        buildConfigField("String", "FINNHUB_API_KEY", "\"${localProperties.getProperty("FINNHUB_API_KEY") ?: ""}\"")
+
+    }
 
     buildTypes {
         release {
