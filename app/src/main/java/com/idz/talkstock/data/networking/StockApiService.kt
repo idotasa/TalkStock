@@ -13,6 +13,13 @@ data class FinnhubQuoteDto(
     val dp: Double?  // percent change
 )
 
+data class FinnhubCandleDto(
+    val c: List<Double>?, // close prices
+    val t: List<Long>?,   // timestamps (seconds)
+    val s: String?        // status: "ok"
+)
+
+
 interface StockApiService {
 
     // ---------- FMP (Stable) ----------
@@ -34,4 +41,13 @@ interface StockApiService {
         @Query("symbol") symbol: String,
         @Query("token") token: String = BuildConfig.FINNHUB_API_KEY
     ): FinnhubQuoteDto
+
+    @GET("stock/candle")
+    suspend fun finnhubCandles(
+        @Query("symbol") symbol: String,
+        @Query("resolution") resolution: String, // "5", "15", "60", "D"
+        @Query("from") from: Long,               // unix seconds
+        @Query("to") to: Long,                   // unix seconds
+        @Query("token") token: String = BuildConfig.FINNHUB_API_KEY
+    ): FinnhubCandleDto
 }

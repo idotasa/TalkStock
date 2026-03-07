@@ -1,18 +1,19 @@
 package com.idz.talkstock.features.watchlist
 
-import android.widget.Filter
-import android.widget.Filterable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Filter
+import android.widget.Filterable
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.idz.talkstock.R
-import kotlin.math.abs
 import java.util.Locale
+import kotlin.math.abs
 
 class WatchlistAdapter(
+    private val onClick: (WatchlistUiItem) -> Unit,
     private val onLongPressRemove: (String) -> Unit
 ) : RecyclerView.Adapter<WatchlistAdapter.VH>(), Filterable {
 
@@ -32,7 +33,7 @@ class WatchlistAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val v = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_watchlist_stock, parent, false)
-        return VH(v, onLongPressRemove)
+        return VH(v, onClick, onLongPressRemove)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) = holder.bind(itemsShown[position])
@@ -65,6 +66,7 @@ class WatchlistAdapter(
 
     class VH(
         itemView: View,
+        private val onClick: (WatchlistUiItem) -> Unit,
         private val onLongPressRemove: (String) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
 
@@ -76,27 +78,33 @@ class WatchlistAdapter(
         private val tvChangePercent = itemView.findViewById<TextView>(R.id.tvChangePercent)
 
         fun bind(item: WatchlistUiItem) {
+            // Texts
             tvSymbol.text = item.symbol
             tvCompany.text = item.companyName
             tvPrice.text = item.priceText
             tvChangeValue.text = item.changeText
             tvChangePercent.text = item.percentText
 
+            // Logo circle: first letter + brand blue shade
             tvLogo.text = item.symbol.firstOrNull()?.toString() ?: "?"
-            val bg = tvLogo.background?.mutate()
-            bg?.setTint(pickLogoColor(item.symbol))
-            tvLogo.background = bg
+            tvLogo.background?.mutate()?.setTint(pickLogoColor(item.symbol))
 
+            // Up/Down colors
             val colorRes = if (item.isUp) R.color.stock_up else R.color.stock_down
             val color = ContextCompat.getColor(itemView.context, colorRes)
             tvChangeValue.setTextColor(color)
             tvChangePercent.setTextColor(color)
 
+            // Fade if missing price
             val alpha = if (item.priceText != "--") 1f else 0.55f
             tvPrice.alpha = alpha
             tvChangeValue.alpha = alpha
             tvChangePercent.alpha = alpha
 
+            // Click -> open details
+            itemView.setOnClickListener { onClick(item) }
+
+            // Long click -> remove
             itemView.setOnLongClickListener {
                 onLongPressRemove(item.symbol)
                 true
