@@ -28,9 +28,24 @@ class WatchlistFragment : Fragment(R.layout.fragment_watchlist) {
         val btnSearch = view.findViewById<ImageButton>(R.id.btnSearch)
         val searchView = view.findViewById<SearchView>(R.id.searchView)
 
-        adapter = WatchlistAdapter { symbol ->
-            vm.remove(symbol)
-        }
+        adapter = WatchlistAdapter(
+            onClick = { item ->
+                val sheet = com.idz.talkstock.features.stockdetails.StockDetailsBottomSheet
+                    .newInstance(
+                        symbol = item.symbol,
+                        company = item.companyName,
+                        isInWatchlist = true,
+                        priceText = item.priceText,
+                        changeText = item.changeText,
+                        percentText = item.percentText,
+                        isUp = item.isUp
+                    )
+                sheet.show(parentFragmentManager, "StockDetails")
+            },
+            onLongPressRemove = { symbol ->
+                vm.remove(symbol)
+            }
+        )
 
         rv.layoutManager = LinearLayoutManager(requireContext())
         rv.adapter = adapter
