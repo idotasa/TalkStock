@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import com.idz.talkstock.data.repository.PostsRepository
 import com.idz.talkstock.data.repository.UserRepository
 import com.idz.talkstock.model.Post
+import com.idz.talkstock.model.User
 import java.util.UUID
 
 class AddEditPostViewModel : ViewModel() {
@@ -16,6 +17,18 @@ class AddEditPostViewModel : ViewModel() {
 
     private val _postSaved = MutableLiveData<Boolean>()
     val postSaved: LiveData<Boolean> = _postSaved
+
+    private val _userProfile = MutableLiveData<User?>()
+    val userProfile: LiveData<User?> = _userProfile
+
+    init {
+        val userId = UserRepository.shared.getCurrentUserId()
+        if (userId != null) {
+            UserRepository.shared.getUserById(userId) { user ->
+                _userProfile.postValue(user)
+            }
+        }
+    }
 
     fun savePost(text: String, stockTicker: String?, image: Bitmap?) {
         _isLoading.value = true
