@@ -1,14 +1,18 @@
 package com.idz.talkstock.data.repository
 
 import android.graphics.Bitmap
-import androidx.lifecycle.LiveData
 import com.idz.talkstock.base.Completion
 import com.idz.talkstock.dao.AppLocalDB
 import com.idz.talkstock.dao.AppLocalDbRepository
 import com.idz.talkstock.data.models.FirebaseModel
 import com.idz.talkstock.data.models.FirebaseStorageModel
+import com.idz.talkstock.model.AppMetadataEntity
 import com.idz.talkstock.model.Post
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import kotlin.coroutines.resume
 
 class PostsRepository private constructor() {
 
@@ -19,40 +23,56 @@ class PostsRepository private constructor() {
     private val database: AppLocalDbRepository = AppLocalDB.db
 
     companion object {
+        const val KEY_POSTS_LAST_SYNC_MS = "posts_last_sync_ms"
+
         val shared = PostsRepository()
     }
 
-    fun getAllPosts(): LiveData<MutableList<Post>> {
-        return database.postDao.getAllPosts()
+    private fun getLastSyncMs(): Long {
+        return database.appMetadataDao.getLong(KEY_POSTS_LAST_SYNC_MS) ?: 0L
     }
 
-    fun refreshPosts() {
-        val lastUpdated = Post.lastUpdated
+    private fun setLastSyncMs(value: Long) {
+        database.appMetadataDao.upsert(AppMetadataEntity(KEY_POSTS_LAST_SYNC_MS, value))
+    }
 
-        firebaseModel.getAllPosts(lastUpdated) { posts ->
-            executor.execute {
-                var time = lastUpdated
-                for (post in posts) {
-                    database.postDao.insertPosts(post)
-                    post.lastUpdated?.let { postLastUpdated ->
-                        if (time < postLastUpdated) {
-                            time = postLastUpdated
-                        }
-                    }
-                    Post.lastUpdated = time
+    suspend fun refreshPostsFromRemote() = withContext(Dispatchers.IO) {
+        val lastUpdated = getLastSyncMs()
+        val posts = suspendCancellableCoroutine { cont ->
+            firebaseModel.getAllPosts(lastUpdated) { list ->
+                cont.resume(list)
+            }
+        }
+        var time = lastUpdated
+        for (post in posts) {
+            database.postDao.insertPosts(post)
+            post.lastUpdated?.let { postLastUpdated ->
+                if (time < postLastUpdated) {
+                    time = postLastUpdated
                 }
             }
         }
+        setLastSyncMs(time)
     }
 
     fun addPost(post: Post, image: Bitmap?, completion: Completion) {
         if (image != null) {
             firebaseStorage.uploadImage(image, "posts/${post.id}.jpg") { imageUri ->
                 val postWithImage = post.copy(imageUrl = imageUri)
-                firebaseModel.addPost(postWithImage, completion)
+                firebaseModel.addPost(postWithImage) {
+                    executor.execute {
+                        database.postDao.insertPosts(postWithImage)
+                    }
+                    completion()
+                }
             }
         } else {
-            firebaseModel.addPost(post, completion)
+            firebaseModel.addPost(post) {
+                executor.execute {
+                    database.postDao.insertPosts(post)
+                }
+                completion()
+            }
         }
     }
 
