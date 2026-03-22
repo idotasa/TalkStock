@@ -21,7 +21,7 @@ object ImageCacheRepository {
         .build()
 
     suspend fun getCachedFileOrNull(url: String): File? = withContext(Dispatchers.IO) {
-        val row = AppLocalDB.db.cachedImageDao().getByUrl(url) ?: return@withContext null
+        val row = AppLocalDB.db.cachedImageDao.getByUrl(url) ?: return@withContext null
         val f = File(row.localPath)
         if (f.exists()) f else null
     }
@@ -44,7 +44,7 @@ object ImageCacheRepository {
             val dir = File(ctx.cacheDir, "image_cache").apply { mkdirs() }
             val file = File(dir, "${url.hashCode()}.img")
             file.writeBytes(bytes)
-            AppLocalDB.db.cachedImageDao().insert(
+            AppLocalDB.db.cachedImageDao.insert(
                 CachedImageEntity(url, file.absolutePath, System.currentTimeMillis())
             )
             file
