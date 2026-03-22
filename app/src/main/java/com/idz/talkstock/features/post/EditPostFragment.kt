@@ -6,15 +6,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.navArgs
-import com.idz.talkstock.EditPostFragmentArgs
 import com.idz.talkstock.databinding.FragmentEditPostBinding
 
 class EditPostFragment : Fragment() {
 
     private var binding: FragmentEditPostBinding? = null
     private val viewModel: AddEditPostViewModel by viewModels()
-    private val args: EditPostFragmentArgs by navArgs()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -30,8 +27,9 @@ class EditPostFragment : Fragment() {
     }
 
     private fun loadPostData() {
-        binding?.postTextInput?.setText(args.postText)
-        binding?.tickerInput?.setText(args.postTicker.orEmpty())
+        val a = requireArguments()
+        binding?.postTextInput?.setText(a.getString(ARG_POST_TEXT).orEmpty())
+        binding?.tickerInput?.setText(a.getString(ARG_POST_TICKER).orEmpty())
     }
 
     private fun setupListeners() {
@@ -40,9 +38,16 @@ class EditPostFragment : Fragment() {
             val ticker = binding?.tickerInput?.text.toString().ifEmpty { null }
 
             if (text.isNotEmpty()) {
-                viewModel.updatePost(args.postId, text, ticker, null)
+                val postId = requireArguments().getString(ARG_POST_ID) ?: return@setOnClickListener
+                viewModel.updatePost(postId, text, ticker, null)
             }
         }
+    }
+
+    private companion object {
+        const val ARG_POST_ID = "postId"
+        const val ARG_POST_TEXT = "postText"
+        const val ARG_POST_TICKER = "postTicker"
     }
 
     private fun observeViewModel() {

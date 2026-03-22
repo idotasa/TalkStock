@@ -11,7 +11,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
-import com.idz.talkstock.ProfileFragmentDirections
 import com.squareup.picasso.Picasso
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -41,7 +40,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
         // Edit profile
         binding.btnEditProfile.setOnClickListener {
-            findNavController().navigate(ProfileFragmentDirections.actionProfileFragmentToEditProfileFragment())
+            findNavController().navigate(R.id.action_profileFragment_to_editProfileFragment)
         }
 
         // 3 dots menu
@@ -51,7 +50,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
             popup.menu.add("Logout").setOnMenuItemClickListener {
                 vm.signOut()
-                findNavController().navigate(ProfileFragmentDirections.actionProfileFragmentToLoginFragment())
+                findNavController().navigate(R.id.action_profileFragment_to_loginFragment)
                 true
             }
             popup.show()

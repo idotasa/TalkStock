@@ -13,7 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.paging.LoadState
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.idz.talkstock.FeedFragmentDirections
+import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentFeedBinding
 import com.idz.talkstock.model.Post
 import kotlinx.coroutines.flow.collectLatest
@@ -61,12 +61,18 @@ class FeedFragment : Fragment() {
     }
 
     private fun navigateToEdit(post: Post) {
-        val action = FeedFragmentDirections.actionFeedFragmentToEditPostFragment(
-            post.id,
-            post.text,
-            post.stockTicker
-        )
-        findNavController().navigate(action)
+        val bundle = Bundle().apply {
+            putString(ARG_POST_ID, post.id)
+            putString(ARG_POST_TEXT, post.text)
+            putString(ARG_POST_TICKER, post.stockTicker)
+        }
+        findNavController().navigate(R.id.action_feedFragment_to_editPostFragment, bundle)
+    }
+
+    private companion object {
+        const val ARG_POST_ID = "postId"
+        const val ARG_POST_TEXT = "postText"
+        const val ARG_POST_TICKER = "postTicker"
     }
 
     private fun observePaging() {

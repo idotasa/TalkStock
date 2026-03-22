@@ -13,7 +13,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.Navigation
 import com.idz.talkstock.R
-import com.idz.talkstock.LoginFragmentDirections
 import com.idz.talkstock.databinding.FragmentLoginBinding
 
 class LoginFragment : Fragment() {
@@ -63,7 +62,7 @@ class LoginFragment : Fragment() {
 
         binding?.registerLink?.setOnClickListener {
             view?.let {
-                Navigation.findNavController(it).navigate(LoginFragmentDirections.actionLoginFragmentToRegisterFragment())
+                Navigation.findNavController(it).navigate(R.id.action_loginFragment_to_registerFragment)
             }
         }
     }
@@ -72,7 +71,7 @@ class LoginFragment : Fragment() {
         viewModel.isLoggedIn.observe(viewLifecycleOwner) { loggedIn ->
             if (loggedIn) {
                 view?.let {
-                    Navigation.findNavController(it).navigate(LoginFragmentDirections.actionLoginFragmentToFeedFragment())
+                    Navigation.findNavController(it).navigate(R.id.action_loginFragment_to_feedFragment)
                 }
             }
         }
