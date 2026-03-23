@@ -31,16 +31,23 @@ data class Post(
         const val STOCK_TICKER_KEY = "stockTicker"
         const val LAST_UPDATED_KEY = "lastUpdated"
 
-        fun fromJson(json: Map<String, Any?>): Post {
-            val id = json[ID_KEY] as String
-            val userId = json[USER_ID_KEY] as String
-            val userName = json[USER_NAME_KEY] as String
-            val userAvatarUrl = json[USER_AVATAR_URL_KEY] as String?
-            val text = json[TEXT_KEY] as String
-            val imageUrl = json[IMAGE_URL_KEY] as String?
-            val stockTicker = json[STOCK_TICKER_KEY] as String?
-            val timestamp = json[LAST_UPDATED_KEY] as? Timestamp
-            val lastUpdatedLong = timestamp?.toDate()?.time
+        /**
+         * @param documentIdFallback Firestore document id when the stored map has no [ID_KEY] (legacy / partial writes).
+         */
+        fun fromJson(json: Map<String, Any?>, documentIdFallback: String? = null): Post {
+            val id = (json[ID_KEY] as? String)?.trim().orEmpty()
+                .ifBlank { documentIdFallback?.trim().orEmpty() }
+            val userId = (json[USER_ID_KEY] as? String)?.trim().orEmpty()
+            val userName = (json[USER_NAME_KEY] as? String)?.trim().orEmpty().ifBlank { "Unknown" }
+            val userAvatarUrl = json[USER_AVATAR_URL_KEY] as? String
+            val text = (json[TEXT_KEY] as? String)?.trim().orEmpty()
+            val imageUrl = json[IMAGE_URL_KEY] as? String
+            val stockTicker = json[STOCK_TICKER_KEY] as? String
+            val lastUpdatedLong = when (val v = json[LAST_UPDATED_KEY]) {
+                is Timestamp -> v.toDate().time
+                is Number -> v.toLong()
+                else -> null
+            }
 
             return Post(
                 id = id,
