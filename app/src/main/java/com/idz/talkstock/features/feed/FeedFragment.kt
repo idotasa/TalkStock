@@ -4,99 +4,88 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.fragment.findNavController
-import androidx.paging.LoadState
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
+import com.idz.talkstock.data.repository.UserRepository
 import com.idz.talkstock.databinding.FragmentFeedBinding
-import com.idz.talkstock.model.Post
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 
 class FeedFragment : Fragment() {
 
     private var binding: FragmentFeedBinding? = null
     private val viewModel: FeedViewModel by viewModels()
-    private var adapter: PostPagingAdapter? = null
+    private var adapter: PostsAdapter? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        binding = FragmentFeedBinding.inflate(layoutInflater, container, false)
-        setupRecyclerView()
+        binding = FragmentFeedBinding.inflate(inflater, container, false)
         return binding?.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        observePaging()
-        observeRefresh()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        viewModel.refreshPosts()
+        setupRecyclerView()
+        setupFilters()
+        observeViewModel()
+        
+        if (viewModel.posts.value.isNullOrEmpty()) {
+            viewModel.refreshPosts()
+        }
     }
 
     private fun setupRecyclerView() {
-        val layout = LinearLayoutManager(context)
-        binding?.recyclerView?.layoutManager = layout
-        binding?.recyclerView?.setHasFixedSize(true)
+        adapter = PostsAdapter(
+            lifecycleOwner = viewLifecycleOwner,
+            viewModel = viewModel,
+            currentUserId = UserRepository.shared.getCurrentUserId(),
+            onLikeClick = { post ->
+                Toast.makeText(context, "Liked ${post.stockSymbol}", Toast.LENGTH_SHORT).show()
+            },
+            onCommentClick = { post ->
+            }
+        )
 
-        adapter = PostPagingAdapter { post ->
-            navigateToEdit(post)
+        binding?.recyclerView?.apply {
+            layoutManager = LinearLayoutManager(context)
+            adapter = this@FeedFragment.adapter
+            setHasFixedSize(true)
         }
-        binding?.recyclerView?.adapter = adapter
 
         binding?.swipeRefresh?.setOnRefreshListener {
             viewModel.refreshPosts()
         }
     }
 
-    private fun navigateToEdit(post: Post) {
-        val bundle = Bundle().apply {
-            putString(ARG_POST_ID, post.id)
-            putString(ARG_POST_TEXT, post.text)
-            putString(ARG_POST_TICKER, post.stockTicker)
-        }
-        findNavController().navigate(R.id.action_feedFragment_to_editPostFragment, bundle)
-    }
-
-    private companion object {
-        const val ARG_POST_ID = "postId"
-        const val ARG_POST_TEXT = "postText"
-        const val ARG_POST_TICKER = "postTicker"
-    }
-
-    private fun observePaging() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                val ad = adapter ?: return@repeatOnLifecycle
-                launch {
-                    viewModel.posts.collectLatest { pagingData ->
-                        ad.submitData(viewLifecycleOwner.lifecycle, pagingData)
-                    }
+    private fun setupFilters() {
+        binding?.filterChipGroup?.setOnCheckedStateChangeListener { _, checkedIds ->
+            when (checkedIds.firstOrNull()) {
+                R.id.chipStock -> {
                 }
-                launch {
-                    ad.loadStateFlow.collectLatest { state ->
-                        val loadingInitial = state.refresh is LoadState.Loading && ad.itemCount == 0
-                        binding?.progressLoading?.isVisible = loadingInitial
-                    }
+                R.id.chipTime -> {
                 }
             }
         }
     }
 
-    private fun observeRefresh() {
-        viewModel.isRefreshing.observe(viewLifecycleOwner) { loading ->
-            binding?.swipeRefresh?.isRefreshing = loading
+    private fun observeViewModel() {
+        viewModel.posts.observe(viewLifecycleOwner) { posts ->
+            adapter?.submitList(posts)
+            binding?.progressLoading?.isVisible = posts.isEmpty() && viewModel.isRefreshing.value == true
+        }
+
+        viewModel.isRefreshing.observe(viewLifecycleOwner) { isRefreshing ->
+            binding?.swipeRefresh?.isRefreshing = isRefreshing
+        }
+
+        viewModel.error.observe(viewLifecycleOwner) { error ->
+            error?.let {
+                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
