@@ -18,4 +18,10 @@
     <!-- Stock Movement -->
     <color name="stock_up">#16A34A</color>
     <color name="stock_down">#DC2626</color>
+    <color name="stock_green">#16A34A</color>
+    <color name="stock_red">#DC2626</color>
+    <color name="stock_green_bg">#E8F5E9</color>
+    <color name="stock_red_bg">#FFEBEE</color>
+    <color name="stock_gray_bg">#F5F5F5</color>
+    <color name="gray">#9E9E9E</color>
 </resources>
