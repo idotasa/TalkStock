@@ -27,15 +27,9 @@ class EditPostFragment : Fragment() {
     }
 
     private fun loadPostData() {
-        // TODO: Use SafeArgs to get post ID and pre-fill fields
-        arguments?.let { args ->
-            val postId = EditPostFragmentArgs.fromBundle(args).postId
-            val postText = EditPostFragmentArgs.fromBundle(args).postText
-            val postTicker = EditPostFragmentArgs.fromBundle(args).postTicker
-
-            binding?.postTextInput?.setText(postText)
-            binding?.tickerInput?.setText(postTicker)
-        }
+        val a = requireArguments()
+        binding?.postTextInput?.setText(a.getString(ARG_POST_TEXT).orEmpty())
+        binding?.tickerInput?.setText(a.getString(ARG_POST_TICKER).orEmpty())
     }
 
     private fun setupListeners() {
@@ -43,14 +37,17 @@ class EditPostFragment : Fragment() {
             val text = binding?.postTextInput?.text.toString()
             val ticker = binding?.tickerInput?.text.toString().ifEmpty { null }
 
-            arguments?.let { args ->
-                val postId = EditPostFragmentArgs.fromBundle(args).postId
-
-                if (text.isNotEmpty()) {
-                    viewModel.updatePost(postId, text, ticker, null)
-                }
+            if (text.isNotEmpty()) {
+                val postId = requireArguments().getString(ARG_POST_ID) ?: return@setOnClickListener
+                viewModel.updatePost(postId, text, ticker, null)
             }
         }
+    }
+
+    private companion object {
+        const val ARG_POST_ID = "postId"
+        const val ARG_POST_TEXT = "postText"
+        const val ARG_POST_TICKER = "postTicker"
     }
 
     private fun observeViewModel() {

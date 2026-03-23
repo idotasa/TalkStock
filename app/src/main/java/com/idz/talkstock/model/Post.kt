@@ -1,11 +1,9 @@
 package com.idz.talkstock.model
 
-import android.content.Context
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
-import com.idz.talkstock.base.MyApplication
 
 @Entity
 data class Post(
@@ -23,20 +21,6 @@ data class Post(
 ) {
 
     companion object {
-
-        var lastUpdated: Long
-            get() {
-                return MyApplication.Globals.appContext
-                    ?.getSharedPreferences("TAG", Context.MODE_PRIVATE)
-                    ?.getLong(LAST_UPDATED_KEY, 0) ?: 0
-            }
-            set(value) {
-                MyApplication.Globals.appContext
-                    ?.getSharedPreferences("TAG", Context.MODE_PRIVATE)
-                    ?.edit()
-                    ?.putLong(LAST_UPDATED_KEY, value)
-                    ?.apply()
-            }
 
         const val ID_KEY = "id"
         const val USER_ID_KEY = "userId"

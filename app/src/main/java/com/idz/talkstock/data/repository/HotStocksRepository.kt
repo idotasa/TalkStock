@@ -1,18 +1,17 @@
 package com.idz.talkstock.data.repository
 
-import android.util.Log
-import com.google.firebase.firestore.FirebaseFirestore
+import com.idz.talkstock.dao.AppLocalDB
 import com.idz.talkstock.data.networking.NetworkClient
+import com.idz.talkstock.model.HotStockCacheEntity
 import com.idz.talkstock.model.HotStockItem
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-class HotStocksRepository(
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
-) {
+class HotStocksRepository {
 
-    private val collection = firestore.collection("hotstocks_cache")
+    private val db get() = AppLocalDB.db.hotStockCacheDao
 
-    suspend fun refreshTop10(): List<HotStockItem> {
+    suspend fun refreshTop10(): List<HotStockItem> = withContext(Dispatchers.IO) {
         if (NetworkClient.FMP_API_KEY.isBlank()) {
             throw IllegalStateException("FMP_API_KEY missing in local.properties")
         }
@@ -27,42 +26,25 @@ class HotStocksRepository(
             HotStockItem(symbol, name, price, pct)
         }.take(10)
 
-        val payload = mapOf(
-            "items" to top10.map {
-                mapOf(
-                    "symbol" to it.symbol,
-                    "name" to it.name,
-                    "price" to it.price,
-                    "percentChange" to it.percentChange
-                )
-            },
-            "updatedAt" to System.currentTimeMillis()
-        )
-
-        try {
-            collection.document("today").set(payload).await()
-        } catch (e: Exception) {
-            Log.e("HotStocks", "Cache save failed: ${e.message}", e)
+        val now = System.currentTimeMillis()
+        val entities = top10.map {
+            HotStockCacheEntity(
+                symbol = it.symbol,
+                name = it.name,
+                price = it.price,
+                percentChange = it.percentChange,
+                updatedAt = now
+            )
         }
+        db.clear()
+        db.upsertAll(entities)
 
-        return top10
+        top10
     }
 
-    suspend fun loadCached(): List<HotStockItem> {
-        return try {
-            val snap = collection.document("today").get().await()
-            val list = snap.get("items") as? List<Map<String, Any>> ?: return emptyList()
-
-            list.mapNotNull {
-                val symbol = it["symbol"] as? String ?: return@mapNotNull null
-                val name = it["name"] as? String ?: symbol
-                val price = (it["price"] as? Number)?.toDouble() ?: return@mapNotNull null
-                val percent = (it["percentChange"] as? Number)?.toDouble() ?: 0.0
-                HotStockItem(symbol, name, price, percent)
-            }
-        } catch (e: Exception) {
-            Log.e("HotStocks", "Cache load failed: ${e.message}", e)
-            emptyList()
+    suspend fun loadCached(): List<HotStockItem> = withContext(Dispatchers.IO) {
+        db.getAll().map {
+            HotStockItem(it.symbol, it.name, it.price, it.percentChange)
         }
     }
 

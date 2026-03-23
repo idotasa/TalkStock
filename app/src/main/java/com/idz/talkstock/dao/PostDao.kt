@@ -1,6 +1,7 @@
 package com.idz.talkstock.dao
 
 import androidx.lifecycle.LiveData
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -12,7 +13,7 @@ import com.idz.talkstock.model.Post
 interface PostDao {
 
     @Query("SELECT * FROM Post ORDER BY lastUpdated DESC")
-    fun getAllPosts(): LiveData<MutableList<Post>>
+    fun pagingSource(): PagingSource<Int, Post>
 
     @Query("SELECT * FROM Post WHERE id = :id")
     fun getPostById(id: String): Post
