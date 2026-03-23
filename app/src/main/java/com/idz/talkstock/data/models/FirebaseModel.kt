@@ -22,7 +22,12 @@ class FirebaseModel {
             .get()
             .addOnCompleteListener { result ->
                 when (result.isSuccessful) {
-                    true -> completion(result.result.map { Post.fromJson(it.data) })
+                    true -> completion(
+                        result.result.mapNotNull { doc ->
+                            val data = doc.data ?: return@mapNotNull null
+                            Post.fromJson(data, doc.id)
+                        }
+                    )
                     false -> completion(emptyList())
                 }
             }
@@ -49,9 +54,7 @@ class FirebaseModel {
             .document(id)
             .get()
             .addOnSuccessListener { document ->
-                document.data?.let {
-                    completion(Post.fromJson(it))
-                }
+                document.data?.let { completion(Post.fromJson(it, document.id)) }
             }
     }
 }
