@@ -54,6 +54,25 @@ class FirebaseModel {
 
 
 
+    fun toggleLike(postId: String, currentUserId: String, isLiked: Boolean, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        val operation = if (isLiked) {
+            com.google.firebase.firestore.FieldValue.arrayUnion(currentUserId)
+        } else {
+            com.google.firebase.firestore.FieldValue.arrayRemove(currentUserId)
+        }
+        db.collection(POSTS).document(postId)
+            .update(Post.LIKED_BY_KEY, operation)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onFailure(it) }
+    }
+
+    fun addComment(postId: String, comment: com.idz.talkstock.model.Comment, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        db.collection(POSTS).document(postId)
+            .update(Post.COMMENTS_KEY, com.google.firebase.firestore.FieldValue.arrayUnion(comment.toJson))
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onFailure(it) }
+    }
+
     fun getPostById(id: String, completion: PostCompletion) {
         db.collection(POSTS)
             .document(id)

@@ -193,4 +193,75 @@ class PostsRepository private constructor() {
             }
         }
     }
+    fun toggleLike(post: Post, currentUserId: String) {
+        val isLiked = !post.likedBy.contains(currentUserId)
+        val newLikedBy = if (isLiked) {
+            post.likedBy + currentUserId
+        } else {
+            post.likedBy - currentUserId
+        }
+        val updatedPost = post.copy(likedBy = newLikedBy)
+
+        scope.launch {
+            try {
+                // 1) Optimistic Local Update
+                database.postDao.updatePost(updatedPost)
+
+                // 2) Background Firebase Sync
+                val ok = kotlin.coroutines.suspendCoroutine<Boolean> { cont ->
+                    firebaseModel.toggleLike(post.id, currentUserId, isLiked,
+                        onSuccess = { cont.resumeWith(Result.success(true)) },
+                        onFailure = { cont.resumeWith(Result.success(false)) }
+                    )
+                }
+                
+                // Rollback if network failed
+                if (!ok) {
+                    database.postDao.updatePost(post)
+                }
+            } catch (e: Exception) {
+                database.postDao.updatePost(post)
+            }
+        }
+    }
+
+    fun addComment(postId: String, currentUserId: String, content: String) {
+        scope.launch {
+            try {
+                // 1. Build comment
+                val user = database.userDao.getUserById(currentUserId)
+                val userName = user?.displayName ?: "Anonymous"
+                val avatar = user?.avatarUrl
+                val comment = com.idz.talkstock.model.Comment(
+                    id = java.util.UUID.randomUUID().toString(),
+                    ownerId = currentUserId,
+                    userName = userName,
+                    userProfileImage = avatar,
+                    content = content,
+                    timestamp = System.currentTimeMillis()
+                )
+
+                // 2. Fetch locally and apply optimistic update
+                val post = database.postDao.getPostById(postId) ?: return@launch
+                val updatedPost = post.copy(comments = post.comments + comment)
+                database.postDao.updatePost(updatedPost)
+
+                // 3. Background Sync
+                val ok = kotlin.coroutines.suspendCoroutine<Boolean> { cont ->
+                    firebaseModel.addComment(postId, comment,
+                        onSuccess = { cont.resumeWith(Result.success(true)) },
+                        onFailure = { cont.resumeWith(Result.success(false)) }
+                    )
+                }
+
+                // 4. Rollback
+                if (!ok) {
+                    database.postDao.updatePost(post)
+                }
+            } catch (e: Exception) {
+                // Ignore rollback fallback in catch context if post fetch failed
+            }
+        }
+    }
 }
+

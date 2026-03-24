@@ -10,6 +10,11 @@ import com.idz.talkstock.model.Post
 import com.idz.talkstock.model.User
 import java.util.UUID
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+
 class AddEditPostViewModel : ViewModel() {
 
     private val _isLoading = MutableLiveData<Boolean>()
@@ -32,19 +37,27 @@ class AddEditPostViewModel : ViewModel() {
 
     fun savePost(text: String, stockTicker: String?, image: Bitmap?) {
         _isLoading.value = true
-
         val userId = UserRepository.shared.getCurrentUserId() ?: return
 
-        UserRepository.shared.getUserById(userId) { user ->
+        viewModelScope.launch {
+            val user = suspendCancellableCoroutine { cont ->
+                UserRepository.shared.getUserById(userId) { user -> cont.resume(user) }
+            }
+
+            val priceAtCreation = if (stockTicker != null) {
+                PostsRepository.shared.getStockData(stockTicker)?.price
+            } else null
+
             val post = Post(
                 id = UUID.randomUUID().toString(),
-                userId = userId,
+                ownerId = userId,
                 userName = user?.displayName ?: "Unknown",
-                userAvatarUrl = user?.avatarUrl,
-                text = text,
+                userProfileImage = user?.avatarUrl,
+                content = text,
                 imageUrl = null,
-                stockTicker = stockTicker,
-                lastUpdated = null
+                stockSymbol = stockTicker,
+                timestamp = System.currentTimeMillis(),
+                priceAtCreation = priceAtCreation
             )
 
             PostsRepository.shared.addPost(post, image) {
@@ -56,19 +69,26 @@ class AddEditPostViewModel : ViewModel() {
 
     fun updatePost(postId: String, text: String, stockTicker: String?, image: Bitmap?) {
         _isLoading.value = true
-
         val userId = UserRepository.shared.getCurrentUserId() ?: return
 
-        UserRepository.shared.getUserById(userId) { user ->
+        viewModelScope.launch {
+            val user = suspendCancellableCoroutine { cont ->
+                UserRepository.shared.getUserById(userId) { user -> cont.resume(user) }
+            }
+
+            val existingPost = com.idz.talkstock.dao.AppLocalDB.db.postDao.getPostById(postId)
             val post = Post(
                 id = postId,
-                userId = userId,
+                ownerId = userId,
                 userName = user?.displayName ?: "Unknown",
-                userAvatarUrl = user?.avatarUrl,
-                text = text,
-                imageUrl = null,
-                stockTicker = stockTicker,
-                lastUpdated = null
+                userProfileImage = user?.avatarUrl,
+                content = text,
+                imageUrl = existingPost?.imageUrl,
+                stockSymbol = stockTicker,
+                timestamp = existingPost?.timestamp ?: System.currentTimeMillis(),
+                likedBy = existingPost?.likedBy ?: emptyList(),
+                comments = existingPost?.comments ?: emptyList(),
+                priceAtCreation = existingPost?.priceAtCreation
             )
 
             PostsRepository.shared.addPost(post, image) {

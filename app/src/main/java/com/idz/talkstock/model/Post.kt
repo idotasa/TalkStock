@@ -16,8 +16,8 @@ data class Post(
     val content: String,
     val imageUrl: String?,
     val timestamp: Long,
-    val likesCount: Int = 0,
-    val isLikedByMe: Boolean = false,
+    val likedBy: List<String> = emptyList(),
+    val comments: List<Comment> = emptyList(),
     val priceAtCreation: Double? = null,
     val lastUpdated: Long? = null // For sync logic
 ) {
@@ -31,7 +31,8 @@ data class Post(
         const val IMAGE_URL_KEY = "imageUrl"
         const val STOCK_SYMBOL_KEY = "stockSymbol"
         const val TIMESTAMP_KEY = "timestamp"
-        const val LIKES_COUNT_KEY = "likesCount"
+        const val LIKED_BY_KEY = "likedBy"
+        const val COMMENTS_KEY = "comments"
         const val PRICE_AT_CREATION_KEY = "priceAtCreation"
         const val LAST_UPDATED_KEY = "lastUpdated"
 
@@ -51,7 +52,9 @@ data class Post(
                 else -> System.currentTimeMillis()
             }
 
-            val likesCount = (json[LIKES_COUNT_KEY] as? Long)?.toInt() ?: 0
+            val likedBy = (json[LIKED_BY_KEY] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            val commentsJson = json[COMMENTS_KEY] as? List<*> ?: emptyList<Any>()
+            val comments = commentsJson.filterIsInstance<Map<String, Any?>>().map { Comment.fromJson(it) }
             val priceAtCreation = json[PRICE_AT_CREATION_KEY] as? Double
             
             val lastUpdatedTimestamp = json[LAST_UPDATED_KEY] as? Timestamp
@@ -66,7 +69,8 @@ data class Post(
                 imageUrl = imageUrl,
                 stockSymbol = stockSymbol,
                 timestamp = timestamp,
-                likesCount = likesCount,
+                likedBy = likedBy,
+                comments = comments,
                 priceAtCreation = priceAtCreation,
                 lastUpdated = lastUpdated
             )
@@ -81,7 +85,8 @@ data class Post(
                 USER_NAME_KEY to userName,
                 CONTENT_KEY to content,
                 TIMESTAMP_KEY to timestamp,
-                LIKES_COUNT_KEY to likesCount,
+                LIKED_BY_KEY to likedBy,
+                COMMENTS_KEY to comments.map { it.toJson },
                 LAST_UPDATED_KEY to FieldValue.serverTimestamp()
             )
             userProfileImage?.let { map[USER_PROFILE_IMAGE_KEY] = it }
