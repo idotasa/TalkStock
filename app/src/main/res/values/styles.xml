@@ -23,4 +23,12 @@
         <item name="android:textSize">12sp</item>
     </style>
 
+    <style name="CircleImageView" parent="">
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="RoundedImageView" parent="">
+        <item name="cornerSize">16dp</item>
+    </style>
+
 </resources>

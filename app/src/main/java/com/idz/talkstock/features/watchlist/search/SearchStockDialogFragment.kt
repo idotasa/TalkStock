@@ -102,15 +102,29 @@ class SearchStockDialogFragment : DialogFragment() {
             }
         })
 
-        return AlertDialog.Builder(requireContext())
+        // Force expand the SearchView so the text field is ready to type
+        searchView.isIconified = false
+        searchView.requestFocus()
+
+        val dialog = AlertDialog.Builder(requireContext())
             .setTitle("Add Stock")
             .setView(v)
             .setNegativeButton("Cancel", null)
             .create()
+
+        // Show the keyboard when the dialog appears
+        dialog.setOnShowListener {
+            searchView.requestFocus()
+            val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                    as android.view.inputmethod.InputMethodManager
+            imm.showSoftInput(searchView.findFocus(), android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+
+        return dialog
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         searchJob?.cancel()
     }
-}
+}
