@@ -26,6 +26,12 @@ object ImageCacheRepository {
         if (f.exists()) f else null
     }
 
+    suspend fun invalidate(url: String) = withContext(Dispatchers.IO) {
+        val row = AppLocalDB.db.cachedImageDao.getByUrl(url) ?: return@withContext
+        runCatching { File(row.localPath).delete() }
+        AppLocalDB.db.cachedImageDao.deleteByUrl(url)
+    }
+
     suspend fun getOrDownload(url: String): File = withContext(Dispatchers.IO) {
         getCachedFileOrNull(url)?.let { return@withContext it }
 

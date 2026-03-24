@@ -11,7 +11,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
@@ -67,16 +67,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.tvDisplayName.text = user.displayName
             binding.tvBio.text = user.email
 
-            if (!user.avatarUrl.isNullOrBlank()) {
-                Picasso.get().load(user.avatarUrl).fit().centerCrop().into(binding.ivAvatar)
-            } else {
-                binding.ivAvatar.setImageResource(android.R.drawable.sym_def_app_icon)
-            }
-
-            vm.followingCountUi.observe(viewLifecycleOwner) { c ->
-                binding.tvFollowingCount.text = c.toString()
-            }
-
+            binding.ivAvatar.loadRemoteImage(user.avatarUrl, forceRefresh = true)
         }
 
         vm.suggested.observe(viewLifecycleOwner) { items ->
@@ -87,10 +78,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.tvFollowingCount.text = c.toString()
         }
 
-        // Load data
-        vm.loadMyProfile()
+        // Load data (profile reloads in onResume so avatar updates after edit)
         vm.startFollowingLive()
         vm.loadSuggestedUsers()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.loadMyProfile()
     }
 
     override fun onDestroyView() {

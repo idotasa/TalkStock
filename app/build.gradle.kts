@@ -67,7 +67,7 @@ dependencies {
 
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
-    // implementation(libs.firebase.storage) // TODO: Uncomment when Firebase Storage is enabled
+    implementation(libs.firebase.storage)
     implementation(platform(libs.firebase.bom))
 
     implementation(libs.androidx.room.runtime)

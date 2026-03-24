@@ -14,4 +14,7 @@ interface CachedImageDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: CachedImageEntity)
+
+    @Query("DELETE FROM cached_images WHERE url = :url")
+    suspend fun deleteByUrl(url: String)
 }

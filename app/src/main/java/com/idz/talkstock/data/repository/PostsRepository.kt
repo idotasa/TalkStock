@@ -57,7 +57,8 @@ class PostsRepository private constructor() {
 
     fun addPost(post: Post, image: Bitmap?, completion: Completion) {
         if (image != null) {
-            firebaseStorage.uploadImage(image, "posts/${post.id}.jpg") { imageUri ->
+            val imagePath = UserRepository.postImagePath(post.userId, post.id)
+            firebaseStorage.uploadImage(image, imagePath) { imageUri ->
                 val postWithImage = post.copy(imageUrl = imageUri)
                 firebaseModel.addPost(postWithImage) {
                     executor.execute {

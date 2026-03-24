@@ -13,7 +13,7 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentEditProfileBinding
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 
 class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
 
@@ -63,9 +63,8 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
             if (user == null) return@observe
             binding.etDisplayName.setText(user.displayName)
 
-            // אם לא בחרו תמונה חדשה - נציג existing
             if (pickedAvatarBitmap == null && !user.avatarUrl.isNullOrBlank()) {
-                Picasso.get().load(user.avatarUrl).fit().centerCrop().into(binding.ivAvatar)
+                binding.ivAvatar.loadRemoteImage(user.avatarUrl, forceRefresh = true)
             }
         }
 

@@ -15,7 +15,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.idz.talkstock.databinding.FragmentAddPostBinding
 import com.idz.talkstock.features.watchlist.search.SearchStockDialogFragment
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 
 class AddPostFragment : Fragment() {
 
@@ -111,11 +111,7 @@ class AddPostFragment : Fragment() {
     private fun observeViewModel() {
         viewModel.userProfile.observe(viewLifecycleOwner) { user ->
             binding?.userName?.text = user?.displayName ?: "User"
-            user?.avatarUrl?.let { url ->
-                if (url.isNotEmpty()) {
-                    Picasso.get().load(url).into(binding?.userAvatar)
-                }
-            }
+            binding?.userAvatar?.loadRemoteImage(user?.avatarUrl)
         }
 
         viewModel.isLoading.observe(viewLifecycleOwner) { loading ->

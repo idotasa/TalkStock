@@ -29,6 +29,8 @@ class UserRepository private constructor() {
     companion object {
         val shared = UserRepository()
         private const val USERS_COLLECTION = "users"
+        fun userAvatarPath(uid: String): String = "users/$uid/avatar.jpg"
+        fun postImagePath(uid: String, postId: String): String = "users/$uid/posts/$postId.jpg"
 
     }
 
@@ -59,7 +61,7 @@ class UserRepository private constructor() {
             }
 
             if (avatar != null) {
-                firebaseStorage.uploadImage(avatar, "avatars/$uid.jpg") { avatarUrl ->
+                firebaseStorage.uploadImage(avatar, userAvatarPath(uid)) { avatarUrl ->
                     saveUserToFirestore(uid, email, displayName, avatarUrl) { completion(true) }
                 }
             } else {
@@ -120,7 +122,7 @@ class UserRepository private constructor() {
         }
 
         if (avatar != null) {
-            firebaseStorage.uploadImage(avatar, "avatars/$uid.jpg") { avatarUrl ->
+            firebaseStorage.uploadImage(avatar, userAvatarPath(uid)) { avatarUrl ->
                 updateUserDoc(uid, currentEmail, displayName, avatarUrl, completion)
             }
         } else {

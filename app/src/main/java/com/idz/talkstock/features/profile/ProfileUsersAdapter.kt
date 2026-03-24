@@ -1,13 +1,12 @@
 package com.idz.talkstock.features.profile
 
 import android.view.LayoutInflater
-import android.view.ViewGroup
 import android.view.View
-import android.util.Log
+import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.idz.talkstock.databinding.RowProfileUserBinding
 import com.idz.talkstock.model.User
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 
 class ProfileUsersAdapter(
     private var items: List<UserUi>,
@@ -35,12 +34,7 @@ class ProfileUsersAdapter(
         b.tvName.text = item.user.displayName
         b.tvHandle.text = "@${item.user.email.substringBefore("@")}"
 
-        val url = item.user.avatarUrl
-        if (!url.isNullOrBlank()) {
-            Picasso.get().load(url).fit().centerCrop().into(b.ivAvatar)
-        } else {
-            b.ivAvatar.setImageResource(android.R.drawable.sym_def_app_icon)
-        }
+        b.ivAvatar.loadRemoteImage(item.user.avatarUrl)
 
         if (item.isFollowing) {
             b.btnFollowFilled.visibility = View.GONE
