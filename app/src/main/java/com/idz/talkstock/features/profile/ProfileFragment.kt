@@ -1,5 +1,6 @@
 package com.idz.talkstock.features.profile
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.view.View
@@ -12,7 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
 import com.idz.talkstock.data.repository.UserRepository
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.AvatarImagePreload
+import com.idz.talkstock.utils.extensions.loadLocalAvatarPreview
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
@@ -22,6 +25,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val vm: ProfileViewModel by viewModels()
 
     private lateinit var adapter: ProfileUsersAdapter
+    private var avatarRefreshNeeded: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -71,17 +75,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
             binding.tvDisplayName.text = user.displayName
             binding.tvBio.text = user.email
-
-            if (!user.avatarUrl.isNullOrBlank()) {
-                Picasso.get().load(user.avatarUrl).fit().centerCrop().into(binding.ivAvatar)
-            } else {
-                binding.ivAvatar.setImageResource(android.R.drawable.sym_def_app_icon)
-            }
-
-            vm.followingCountUi.observe(viewLifecycleOwner) { c ->
-                binding.tvFollowingCount.text = c.toString()
-            }
-
+            val doRefresh = avatarRefreshNeeded
+            avatarRefreshNeeded = false
+            binding.ivAvatar.loadRemoteImage(
+                user.avatarUrl,
+                showPlaceholder = false,
+                forceRefresh = doRefresh
+            )
+            AvatarImagePreload.preload(requireContext().applicationContext, user.avatarUrl)
         }
 
         vm.suggested.observe(viewLifecycleOwner) { items ->
@@ -92,10 +93,26 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.tvFollowingCount.text = c.toString()
         }
 
-        // Load data
+        // After saving in EditProfileFragment, request a forced refresh (same URL can still change bytes).
+        parentFragmentManager.setFragmentResultListener(
+            EditProfileFragment.RESULT_AVATAR_UPDATED,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            avatarRefreshNeeded = true
+            bundle.getString(EditProfileFragment.KEY_PREVIEW_URI)?.let { uriStr ->
+                binding.ivAvatar.loadLocalAvatarPreview(Uri.parse(uriStr))
+            }
+            vm.loadMyProfile()
+        }
+
         vm.loadProfile(argsUserId)
         vm.startFollowingLive()
         vm.loadSuggestedUsers()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.loadProfile(arguments?.getString("userId"))
     }
 
     override fun onDestroyView() {

@@ -44,7 +44,12 @@ class EditProfileViewModel : ViewModel() {
         _isLoading.value = true
         UserRepository.shared.updateProfile(displayName.trim(), avatarBitmap) { ok ->
             _isLoading.postValue(false)
-            if (ok) _saved.postValue(true) else _error.postValue("Failed to save profile")
+            if (ok) {
+                loadMe()
+                _saved.postValue(true)
+            } else {
+                _error.postValue("Failed to save profile")
+            }
         }
     }
 }

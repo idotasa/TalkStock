@@ -31,6 +31,8 @@ class ProfileViewModel : ViewModel() {
     private var followingIds: Set<String> = emptySet()
     private var query: String = ""
 
+    fun loadMyProfile() = loadProfile(null)
+
     fun loadProfile(userId: String? = null) {
         val uid = userId ?: UserRepository.shared.getCurrentUserId()
         if (uid == null) {

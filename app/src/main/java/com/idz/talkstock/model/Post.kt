@@ -19,16 +19,22 @@ data class Post(
     val likedBy: List<String> = emptyList(),
     val comments: List<Comment> = emptyList(),
     val priceAtCreation: Double? = null,
-    val lastUpdated: Long? = null // For sync logic
+    val lastUpdated: Long? = null
 ) {
 
     companion object {
+
         const val ID_KEY = "id"
+        /** Legacy / alternate id for author (merged from feature branch). */
+        const val USER_ID_KEY = "userId"
         const val OWNER_ID_KEY = "ownerId"
         const val USER_NAME_KEY = "userName"
+        const val USER_AVATAR_URL_KEY = "userAvatarUrl"
         const val USER_PROFILE_IMAGE_KEY = "userProfileImage"
+        const val TEXT_KEY = "text"
         const val CONTENT_KEY = "content"
         const val IMAGE_URL_KEY = "imageUrl"
+        const val STOCK_TICKER_KEY = "stockTicker"
         const val STOCK_SYMBOL_KEY = "stockSymbol"
         const val TIMESTAMP_KEY = "timestamp"
         const val LIKED_BY_KEY = "likedBy"
@@ -40,29 +46,21 @@ data class Post(
          * @param documentIdFallback Firestore document id when the stored map has no [ID_KEY] (legacy / partial writes).
          */
         fun fromJson(json: Map<String, Any?>, documentIdFallback: String? = null): Post {
-            val id = (json[ID_KEY] as? String)?.trim().orEmpty()
-                .ifBlank { documentIdFallback?.trim().orEmpty() }
-            
-            // Support both new structured keys and legacy keys from main safely
-            val ownerId = (json[OWNER_ID_KEY] as? String ?: json["userId"] as? String)?.trim().orEmpty()
-            val userName = (json[USER_NAME_KEY] as? String)?.trim().orEmpty().ifBlank { "Unknown" }
-            val userProfileImage = json[USER_PROFILE_IMAGE_KEY] as? String ?: json["userAvatarUrl"] as? String
-            val content = (json[CONTENT_KEY] as? String ?: json["text"] as? String)?.trim().orEmpty()
-            val imageUrl = json[IMAGE_URL_KEY] as? String
-            val stockSymbol = json[STOCK_SYMBOL_KEY] as? String ?: json["stockTicker"] as? String
+            val id = stringField(json[ID_KEY]).ifBlank { documentIdFallback?.trim().orEmpty() }
 
-            val timestampVal = json[TIMESTAMP_KEY]
-            val timestamp = when (timestampVal) {
-                is Timestamp -> timestampVal.toDate().time
-                is Number -> timestampVal.toLong()
-                else -> System.currentTimeMillis()
-            }
+            val ownerId = firstNonBlankString(json, OWNER_ID_KEY, USER_ID_KEY)
+            val userName = firstNonBlankString(json, USER_NAME_KEY).ifBlank { "Unknown" }
+            val userProfileImage = firstNonBlankStringOrNull(
+                json,
+                USER_PROFILE_IMAGE_KEY,
+                USER_AVATAR_URL_KEY
+            )
+            val content = firstNonBlankString(json, CONTENT_KEY, TEXT_KEY)
+            val imageUrl = stringFieldOrNull(json[IMAGE_URL_KEY])
+            val stockSymbol = firstNonBlankStringOrNull(json, STOCK_SYMBOL_KEY, STOCK_TICKER_KEY)
 
-            val lastUpdated = when (val v = json[LAST_UPDATED_KEY]) {
-                is Timestamp -> v.toDate().time
-                is Number -> v.toLong()
-                else -> null
-            }
+            val timestamp = parsePostTimestampMillis(json)
+            val lastUpdated = parseLastUpdatedOptional(json)
 
             val likedBy = (json[LIKED_BY_KEY] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
             val commentsJson = json[COMMENTS_KEY] as? List<*> ?: emptyList<Any>()
@@ -83,6 +81,55 @@ data class Post(
                 priceAtCreation = priceAtCreation,
                 lastUpdated = lastUpdated
             )
+        }
+
+        fun fromJsonOrNull(json: Map<String, Any?>, documentIdFallback: String? = null): Post? {
+            val post = fromJson(json, documentIdFallback)
+            return if (post.id.isBlank()) null else post
+        }
+
+        private fun stringField(value: Any?): String = when (value) {
+            is String -> value.trim()
+            is Number -> value.toString()
+            null -> ""
+            else -> value.toString().trim()
+        }
+
+        private fun stringFieldOrNull(value: Any?): String? =
+            stringField(value).ifBlank { null }
+
+        private fun firstNonBlankString(json: Map<String, Any?>, vararg keys: String): String {
+            for (k in keys) {
+                val s = stringField(json[k])
+                if (s.isNotBlank()) return s
+            }
+            return ""
+        }
+
+        private fun firstNonBlankStringOrNull(json: Map<String, Any?>, vararg keys: String): String? {
+            for (k in keys) {
+                val s = stringFieldOrNull(json[k])
+                if (!s.isNullOrBlank()) return s
+            }
+            return null
+        }
+
+        /** Post creation time — prefers [TIMESTAMP_KEY] (main); falls back like main when missing. */
+        private fun parsePostTimestampMillis(json: Map<String, Any?>): Long {
+            return when (val v = json[TIMESTAMP_KEY]) {
+                is Timestamp -> v.toDate().time
+                is Number -> v.toLong()
+                else -> System.currentTimeMillis()
+            }
+        }
+
+        /** Sync cursor field — nullable when absent (feature branch behaviour). */
+        private fun parseLastUpdatedOptional(json: Map<String, Any?>): Long? {
+            return when (val v = json[LAST_UPDATED_KEY]) {
+                is Timestamp -> v.toDate().time
+                is Number -> v.toLong()
+                else -> null
+            }
         }
     }
 

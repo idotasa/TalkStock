@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.ItemPostBinding
 import com.idz.talkstock.model.Post
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 import java.text.DateFormat
 import java.util.Date
 
@@ -39,16 +39,20 @@ class PostsAdapter(
             binding.tvCommentCount.text = post.comments.size.toString()
 
             // Avatar
-            if (!post.userProfileImage.isNullOrEmpty()) {
-                Picasso.get().load(post.userProfileImage).into(binding.ivUserAvatar)
-            } else {
-                binding.ivUserAvatar.setImageResource(R.drawable.ic_profile_placeholder)
-            }
+            binding.ivUserAvatar.loadRemoteImage(
+                post.userProfileImage,
+                placeholderRes = R.drawable.ic_profile_placeholder,
+                showPlaceholder = true
+            )
 
             // Post Image
             if (!post.imageUrl.isNullOrEmpty()) {
                 binding.ivPostImage.visibility = View.VISIBLE
-                Picasso.get().load(post.imageUrl).into(binding.ivPostImage)
+                binding.ivPostImage.loadRemoteImage(
+                    post.imageUrl,
+                    placeholderRes = R.drawable.ic_profile_placeholder,
+                    showPlaceholder = false
+                )
             } else {
                 binding.ivPostImage.visibility = View.GONE
             }

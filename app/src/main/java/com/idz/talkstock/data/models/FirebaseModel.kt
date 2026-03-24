@@ -27,7 +27,7 @@ class FirebaseModel {
                     true -> completion(
                         result.result.mapNotNull { doc ->
                             val data = doc.data ?: return@mapNotNull null
-                            Post.fromJson(data, doc.id)
+                            Post.fromJsonOrNull(data, doc.id)
                         }
                     )
                     false -> completion(emptyList())

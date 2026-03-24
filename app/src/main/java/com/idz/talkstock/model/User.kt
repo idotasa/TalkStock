@@ -26,10 +26,10 @@ data class User(
         const val AVATAR_URL_KEY = "avatarUrl"
 
         fun fromJson(json: Map<String, Any?>): User {
-            val id = json[ID_KEY] as String
-            val email = json[EMAIL_KEY] as String
-            val displayName = json[DISPLAY_NAME_KEY] as String
-            val avatarUrl = json[AVATAR_URL_KEY] as String?
+            val id = (json[ID_KEY] as? String)?.trim().orEmpty()
+            val email = (json[EMAIL_KEY] as? String)?.trim().orEmpty()
+            val displayName = (json[DISPLAY_NAME_KEY] as? String)?.trim().orEmpty().ifBlank { "User" }
+            val avatarUrl = json[AVATAR_URL_KEY] as? String
             val followersCount = (json[FOLLOWERS_COUNT_KEY] as? Number)?.toLong() ?: 0L
             val followingCount = (json[FOLLOWING_COUNT_KEY] as? Number)?.toLong() ?: 0L
 

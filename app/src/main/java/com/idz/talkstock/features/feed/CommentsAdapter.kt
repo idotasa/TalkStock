@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.ItemCommentBinding
 import com.idz.talkstock.model.Comment
-import com.squareup.picasso.Picasso
+import com.idz.talkstock.utils.extensions.loadRemoteImage
 import java.text.DateFormat
 import java.util.Date
 
@@ -22,11 +22,11 @@ class CommentsAdapter : ListAdapter<Comment, CommentsAdapter.CommentViewHolder>(
             binding.tvCommentContent.text = comment.content
             binding.tvCommentTime.text = formatTimestamp(comment.timestamp)
 
-            if (!comment.userProfileImage.isNullOrEmpty()) {
-                Picasso.get().load(comment.userProfileImage).into(binding.ivCommentAvatar)
-            } else {
-                binding.ivCommentAvatar.setImageResource(R.drawable.ic_profile_placeholder)
-            }
+            binding.ivCommentAvatar.loadRemoteImage(
+                comment.userProfileImage,
+                placeholderRes = R.drawable.ic_profile_placeholder,
+                showPlaceholder = true
+            )
         }
     }
 
