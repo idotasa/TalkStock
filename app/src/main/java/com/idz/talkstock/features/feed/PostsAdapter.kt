@@ -20,7 +20,8 @@ class PostsAdapter(
     private val viewModel: FeedViewModel,
     private val currentUserId: String?,
     private val onLikeClick: (Post) -> Unit,
-    private val onCommentClick: (Post) -> Unit
+    private val onCommentClick: (Post) -> Unit,
+    private val onDeleteClick: (Post) -> Unit
 ) : ListAdapter<PostUi, PostsAdapter.PostViewHolder>(PostDiffCallback()) {
 
     inner class PostViewHolder(private val binding: ItemPostBinding) :
@@ -34,7 +35,8 @@ class PostsAdapter(
             binding.tvUserName.text = post.userName
             binding.tvContent.text = post.content
             binding.tvTimestamp.text = formatTimestamp(post.timestamp)
-            binding.tvLikeCount.text = post.likesCount.toString()
+            binding.tvLikeCount.text = post.likedBy.size.toString()
+            binding.tvCommentCount.text = post.comments.size.toString()
 
             // Avatar
             if (!post.userProfileImage.isNullOrEmpty()) {
@@ -52,7 +54,28 @@ class PostsAdapter(
             }
 
             // "..." More options — only visible for post owner
-            binding.btnMore.visibility = if (post.ownerId == currentUserId) View.VISIBLE else View.GONE
+            if (post.ownerId == currentUserId) {
+                binding.btnMore.visibility = View.VISIBLE
+                binding.btnMore.setOnClickListener { view ->
+                    val popup = android.widget.PopupMenu(view.context, view)
+                    val deleteTitle = android.text.SpannableString("Delete")
+                    deleteTitle.setSpan(
+                        android.text.style.ForegroundColorSpan(android.graphics.Color.RED),
+                        0, deleteTitle.length, 0
+                    )
+                    popup.menu.add(0, 1, 0, deleteTitle)
+                    
+                    popup.setOnMenuItemClickListener {
+                        if (it.itemId == 1) {
+                            onDeleteClick(post)
+                            true
+                        } else false
+                    }
+                    popup.show()
+                }
+            } else {
+                binding.btnMore.visibility = View.GONE
+            }
 
             // Stock Info — one value next to symbol
             if (!post.stockSymbol.isNullOrEmpty()) {
@@ -140,12 +163,18 @@ class PostsAdapter(
             }
 
             // Interaction Bar
-            val likeIcon = if (post.isLikedByMe) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
+            val isLikedByMe = currentUserId != null && post.likedBy.contains(currentUserId)
+            val likeIcon = if (isLikedByMe) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
             binding.btnLike.setImageResource(likeIcon)
+            
+            // Tint filled heart with primary branding or red, empty with gray
+            val heartColor = if (isLikedByMe) R.color.error_red else R.color.text_secondary
+            binding.btnLike.setColorFilter(ContextCompat.getColor(binding.root.context, heartColor))
+            binding.tvLikeCount.setTextColor(ContextCompat.getColor(binding.root.context, heartColor))
 
-            // Click Listeners
-            binding.btnLike.setOnClickListener { onLikeClick(post) }
-            binding.btnComment.setOnClickListener { onCommentClick(post) }
+            // Click Listeners (Use the full container for better touch target)
+            binding.btnLikeContainer.setOnClickListener { onLikeClick(post) }
+            binding.btnCommentContainer.setOnClickListener { onCommentClick(post) }
         }
     }
 

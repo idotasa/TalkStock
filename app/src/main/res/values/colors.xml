@@ -24,4 +24,5 @@
     <color name="stock_red_bg">#FFEBEE</color>
     <color name="stock_gray_bg">#F5F5F5</color>
     <color name="gray">#9E9E9E</color>
+    <color name="feed_bg">#F3F4F6</color>
 </resources>
