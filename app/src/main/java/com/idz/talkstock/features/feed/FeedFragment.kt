@@ -44,9 +44,14 @@ class FeedFragment : Fragment() {
             viewModel = viewModel,
             currentUserId = UserRepository.shared.getCurrentUserId(),
             onLikeClick = { post ->
-                Toast.makeText(context, "Liked ${post.stockSymbol}", Toast.LENGTH_SHORT).show()
+                viewModel.toggleLike(post)
             },
             onCommentClick = { post ->
+                val bottomSheet = CommentsBottomSheetFragment.newInstance(post.id)
+                bottomSheet.show(childFragmentManager, "CommentsBottomSheet")
+            },
+            onDeleteClick = { post ->
+                viewModel.deletePost(post)
             }
         )
 

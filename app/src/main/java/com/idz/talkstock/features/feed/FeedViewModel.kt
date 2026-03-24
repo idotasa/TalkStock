@@ -99,6 +99,22 @@ class FeedViewModel : ViewModel() {
         }
     }
 
+    fun toggleLike(post: Post) {
+        val uid = currentUserId ?: return
+        repository.toggleLike(post, uid)
+    }
+
+    fun addComment(postId: String, text: String) {
+        val uid = currentUserId ?: return
+        repository.addComment(postId, uid, text)
+    }
+
+    fun deletePost(post: Post) {
+        repository.deletePost(post) {
+            // Deleted successfully
+        }
+    }
+
     // --- Private helpers ---
 
     private fun loadFollowingIds() {
