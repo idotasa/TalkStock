@@ -11,6 +11,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
+import com.idz.talkstock.data.repository.UserRepository
 import com.squareup.picasso.Picasso
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -61,6 +62,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.progress.visibility = if (loading) View.VISIBLE else View.GONE
         }
 
+        val argsUserId = arguments?.getString("userId")
+        val isOwnProfile = argsUserId == null || argsUserId == UserRepository.shared.getCurrentUserId()
+        binding.btnEditProfile.visibility = if (isOwnProfile) View.VISIBLE else View.GONE
+
         vm.me.observe(viewLifecycleOwner) { user ->
             if (user == null) return@observe
 
@@ -88,7 +93,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
 
         // Load data
-        vm.loadMyProfile()
+        vm.loadProfile(argsUserId)
         vm.startFollowingLive()
         vm.loadSuggestedUsers()
     }
