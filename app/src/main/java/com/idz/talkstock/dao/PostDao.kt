@@ -1,29 +1,39 @@
 package com.idz.talkstock.dao
 
 import androidx.lifecycle.LiveData
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.idz.talkstock.model.Post
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PostDao {
 
-    @Query("SELECT * FROM Post ORDER BY lastUpdated DESC")
-    fun pagingSource(): PagingSource<Int, Post>
+    @Query("SELECT * FROM posts ORDER BY timestamp DESC")
+    fun getAllPostsFlow(): Flow<List<Post>>
 
-    @Query("SELECT * FROM Post WHERE id = :id")
-    fun getPostById(id: String): Post
+    @Query("SELECT * FROM posts WHERE id = :id")
+    suspend fun getPostById(id: String): Post?
 
-    @Query("SELECT * FROM Post WHERE userId = :userId ORDER BY lastUpdated DESC")
+    @Query("SELECT * FROM posts WHERE ownerId = :userId ORDER BY timestamp DESC")
     fun getPostsByUserId(userId: String): LiveData<MutableList<Post>>
 
+    @Query("SELECT * FROM posts WHERE ownerId IN (:ownerIds) ORDER BY timestamp DESC")
+    fun getPostsByOwners(ownerIds: List<String>): Flow<List<Post>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertPosts(vararg posts: Post)
+    suspend fun insertPosts(vararg posts: Post)
+
+    @Update
+    suspend fun updatePost(post: Post)
 
     @Delete
-    fun deletePost(post: Post)
+    suspend fun deletePost(post: Post)
+    
+    @Query("DELETE FROM posts")
+    suspend fun deleteAll()
 }

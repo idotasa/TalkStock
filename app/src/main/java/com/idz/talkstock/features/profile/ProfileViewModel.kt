@@ -31,11 +31,13 @@ class ProfileViewModel : ViewModel() {
     private var followingIds: Set<String> = emptySet()
     private var query: String = ""
 
-    fun loadMyProfile() {
-        val uid = UserRepository.shared.getCurrentUserId()
+    fun loadMyProfile() = loadProfile(null)
+
+    fun loadProfile(userId: String? = null) {
+        val uid = userId ?: UserRepository.shared.getCurrentUserId()
         if (uid == null) {
             _me.value = null
-            _error.value = "Not logged in"
+            _error.value = "User not found"
             return
         }
 

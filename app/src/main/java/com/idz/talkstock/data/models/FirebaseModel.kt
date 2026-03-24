@@ -1,5 +1,6 @@
 package com.idz.talkstock.data.models
 
+import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.firestore
@@ -13,6 +14,7 @@ class FirebaseModel {
     private val db = Firebase.firestore
 
     private companion object COLLECTIONS {
+        const val TAG = "FirebaseModel"
         const val POSTS = "posts"
     }
 
@@ -33,20 +35,47 @@ class FirebaseModel {
             }
     }
 
-    fun addPost(post: Post, completion: Completion) {
+    fun addPost(post: Post, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
         db.collection(POSTS)
             .document(post.id)
             .set(post.toJson)
-            .addOnSuccessListener { completion() }
-            .addOnFailureListener { completion() }
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener { e ->
+                onFailure(e)
+            }
     }
 
-    fun deletePost(post: Post, completion: Completion) {
+
+
+    fun deletePost(post: Post, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
         db.collection(POSTS)
             .document(post.id)
             .delete()
-            .addOnSuccessListener { completion() }
-            .addOnFailureListener { completion() }
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { e -> onFailure(e) }
+    }
+
+
+
+    fun toggleLike(postId: String, currentUserId: String, isLiked: Boolean, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        val operation = if (isLiked) {
+            com.google.firebase.firestore.FieldValue.arrayUnion(currentUserId)
+        } else {
+            com.google.firebase.firestore.FieldValue.arrayRemove(currentUserId)
+        }
+        db.collection(POSTS).document(postId)
+            .update(Post.LIKED_BY_KEY, operation)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onFailure(it) }
+    }
+
+    fun addComment(postId: String, comment: com.idz.talkstock.model.Comment, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        db.collection(POSTS).document(postId)
+            .update(Post.COMMENTS_KEY, com.google.firebase.firestore.FieldValue.arrayUnion(comment.toJson))
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onFailure(it) }
     }
 
     fun getPostById(id: String, completion: PostCompletion) {

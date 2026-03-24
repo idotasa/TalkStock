@@ -5,72 +5,84 @@ import androidx.room.PrimaryKey
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 
-@Entity
+@Entity(tableName = "posts")
 data class Post(
-
     @PrimaryKey
     val id: String,
-
-    val userId: String,
+    val ownerId: String,
     val userName: String,
-    val userAvatarUrl: String?,
-    val text: String,
+    val userProfileImage: String?,
+    val stockSymbol: String?,
+    val content: String,
     val imageUrl: String?,
-    val stockTicker: String?,
-    val lastUpdated: Long?
+    val timestamp: Long,
+    val likedBy: List<String> = emptyList(),
+    val comments: List<Comment> = emptyList(),
+    val priceAtCreation: Double? = null,
+    val lastUpdated: Long? = null
 ) {
 
     companion object {
 
         const val ID_KEY = "id"
+        /** Legacy / alternate id for author (merged from feature branch). */
         const val USER_ID_KEY = "userId"
-        /** Alternate key used on some branches / legacy docs. */
         const val OWNER_ID_KEY = "ownerId"
         const val USER_NAME_KEY = "userName"
         const val USER_AVATAR_URL_KEY = "userAvatarUrl"
-        /** Alternate key from main branch. */
         const val USER_PROFILE_IMAGE_KEY = "userProfileImage"
         const val TEXT_KEY = "text"
-        /** Alternate key from main branch. */
         const val CONTENT_KEY = "content"
         const val IMAGE_URL_KEY = "imageUrl"
         const val STOCK_TICKER_KEY = "stockTicker"
-        /** Alternate key from main branch. */
         const val STOCK_SYMBOL_KEY = "stockSymbol"
-        const val LAST_UPDATED_KEY = "lastUpdated"
-        /** Alternate key from main branch. */
         const val TIMESTAMP_KEY = "timestamp"
+        const val LIKED_BY_KEY = "likedBy"
+        const val COMMENTS_KEY = "comments"
+        const val PRICE_AT_CREATION_KEY = "priceAtCreation"
+        const val LAST_UPDATED_KEY = "lastUpdated"
 
         /**
          * @param documentIdFallback Firestore document id when the stored map has no [ID_KEY] (legacy / partial writes).
          */
         fun fromJson(json: Map<String, Any?>, documentIdFallback: String? = null): Post {
             val id = stringField(json[ID_KEY]).ifBlank { documentIdFallback?.trim().orEmpty() }
-            val userId = firstNonBlankString(json, USER_ID_KEY, OWNER_ID_KEY)
+
+            val ownerId = firstNonBlankString(json, OWNER_ID_KEY, USER_ID_KEY)
             val userName = firstNonBlankString(json, USER_NAME_KEY).ifBlank { "Unknown" }
-            val userAvatarUrl = firstNonBlankStringOrNull(
+            val userProfileImage = firstNonBlankStringOrNull(
                 json,
-                USER_AVATAR_URL_KEY,
-                USER_PROFILE_IMAGE_KEY
+                USER_PROFILE_IMAGE_KEY,
+                USER_AVATAR_URL_KEY
             )
-            val text = firstNonBlankString(json, TEXT_KEY, CONTENT_KEY)
+            val content = firstNonBlankString(json, CONTENT_KEY, TEXT_KEY)
             val imageUrl = stringFieldOrNull(json[IMAGE_URL_KEY])
-            val stockTicker = firstNonBlankStringOrNull(json, STOCK_TICKER_KEY, STOCK_SYMBOL_KEY)
-            val lastUpdatedLong = parseLastUpdatedMillis(json)
+            val stockSymbol = firstNonBlankStringOrNull(json, STOCK_SYMBOL_KEY, STOCK_TICKER_KEY)
+
+            val timestamp = parsePostTimestampMillis(json)
+            val lastUpdated = parseLastUpdatedOptional(json)
+
+            val likedBy = (json[LIKED_BY_KEY] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            val commentsJson = json[COMMENTS_KEY] as? List<*> ?: emptyList<Any>()
+            val comments = commentsJson.filterIsInstance<Map<String, Any?>>().map { Comment.fromJson(it) }
+            val priceAtCreation = (json[PRICE_AT_CREATION_KEY] as? Number)?.toDouble()
 
             return Post(
                 id = id,
-                userId = userId,
+                ownerId = ownerId,
                 userName = userName,
-                userAvatarUrl = userAvatarUrl,
-                text = text,
+                userProfileImage = userProfileImage,
+                content = content,
                 imageUrl = imageUrl,
-                stockTicker = stockTicker,
-                lastUpdated = lastUpdatedLong
+                stockSymbol = stockSymbol,
+                timestamp = timestamp,
+                likedBy = likedBy,
+                comments = comments,
+                priceAtCreation = priceAtCreation,
+                lastUpdated = lastUpdated
             )
         }
 
-        /** Skip bad docs instead of crashing the feed. */
         fun fromJsonOrNull(json: Map<String, Any?>, documentIdFallback: String? = null): Post? {
             val post = fromJson(json, documentIdFallback)
             return if (post.id.isBlank()) null else post
@@ -102,10 +114,18 @@ data class Post(
             return null
         }
 
-        /** Prefer [TIMESTAMP_KEY], then [LAST_UPDATED_KEY] (Firestore may store Timestamp or millis). */
-        private fun parseLastUpdatedMillis(json: Map<String, Any?>): Long? {
-            val v = json[TIMESTAMP_KEY] ?: json[LAST_UPDATED_KEY]
-            return when (v) {
+        /** Post creation time — prefers [TIMESTAMP_KEY] (main); falls back like main when missing. */
+        private fun parsePostTimestampMillis(json: Map<String, Any?>): Long {
+            return when (val v = json[TIMESTAMP_KEY]) {
+                is Timestamp -> v.toDate().time
+                is Number -> v.toLong()
+                else -> System.currentTimeMillis()
+            }
+        }
+
+        /** Sync cursor field — nullable when absent (feature branch behaviour). */
+        private fun parseLastUpdatedOptional(json: Map<String, Any?>): Long? {
+            return when (val v = json[LAST_UPDATED_KEY]) {
                 is Timestamp -> v.toDate().time
                 is Number -> v.toLong()
                 else -> null
@@ -113,15 +133,22 @@ data class Post(
         }
     }
 
-    val toJson: Map<String, Any?>
-        get() = hashMapOf(
-            ID_KEY to id,
-            USER_ID_KEY to userId,
-            USER_NAME_KEY to userName,
-            USER_AVATAR_URL_KEY to userAvatarUrl,
-            TEXT_KEY to text,
-            IMAGE_URL_KEY to imageUrl,
-            STOCK_TICKER_KEY to stockTicker,
-            LAST_UPDATED_KEY to FieldValue.serverTimestamp()
-        )
+    val toJson: Map<String, Any>
+        get() {
+            val map = hashMapOf<String, Any>(
+                ID_KEY to id,
+                OWNER_ID_KEY to ownerId,
+                USER_NAME_KEY to userName,
+                CONTENT_KEY to content,
+                TIMESTAMP_KEY to timestamp,
+                LIKED_BY_KEY to likedBy,
+                COMMENTS_KEY to comments.map { it.toJson },
+                LAST_UPDATED_KEY to FieldValue.serverTimestamp()
+            )
+            userProfileImage?.let { map[USER_PROFILE_IMAGE_KEY] = it }
+            stockSymbol?.let { map[STOCK_SYMBOL_KEY] = it }
+            imageUrl?.let { map[IMAGE_URL_KEY] = it }
+            priceAtCreation?.let { map[PRICE_AT_CREATION_KEY] = it }
+            return map
+        }
 }

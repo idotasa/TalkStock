@@ -12,6 +12,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
+import com.idz.talkstock.data.repository.UserRepository
 import com.idz.talkstock.utils.AvatarImagePreload
 import com.idz.talkstock.utils.extensions.loadLocalAvatarPreview
 import com.idz.talkstock.utils.extensions.loadRemoteImage
@@ -65,6 +66,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.progress.visibility = if (loading) View.VISIBLE else View.GONE
         }
 
+        val argsUserId = arguments?.getString("userId")
+        val isOwnProfile = argsUserId == null || argsUserId == UserRepository.shared.getCurrentUserId()
+        binding.btnEditProfile.visibility = if (isOwnProfile) View.VISIBLE else View.GONE
+
         vm.me.observe(viewLifecycleOwner) { user ->
             if (user == null) return@observe
 
@@ -100,14 +105,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             vm.loadMyProfile()
         }
 
-        // Load data (regular refresh on resume).
+        vm.loadProfile(argsUserId)
         vm.startFollowingLive()
         vm.loadSuggestedUsers()
     }
 
     override fun onResume() {
         super.onResume()
-        vm.loadMyProfile()
+        vm.loadProfile(arguments?.getString("userId"))
     }
 
     override fun onDestroyView() {
