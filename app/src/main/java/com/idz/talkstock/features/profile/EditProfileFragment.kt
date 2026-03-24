@@ -2,6 +2,7 @@ package com.idz.talkstock.features.profile
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -14,8 +15,14 @@ import androidx.navigation.fragment.findNavController
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentEditProfileBinding
 import com.idz.talkstock.utils.extensions.loadRemoteImage
+import java.io.File
 
 class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
+    companion object {
+        const val RESULT_AVATAR_UPDATED = "profile_avatar_updated"
+        /** Local file URI so Profile can show the new photo immediately after save (async upload continues). */
+        const val KEY_PREVIEW_URI = "preview_uri"
+    }
 
     private var _binding: FragmentEditProfileBinding? = null
     private val binding get() = _binding!!
@@ -64,13 +71,30 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
             binding.etDisplayName.setText(user.displayName)
 
             if (pickedAvatarBitmap == null && !user.avatarUrl.isNullOrBlank()) {
-                binding.ivAvatar.loadRemoteImage(user.avatarUrl, forceRefresh = true)
+                binding.ivAvatar.loadRemoteImage(
+                    user.avatarUrl,
+                    showPlaceholder = false,
+                    forceRefresh = false
+                )
             }
         }
 
         vm.saved.observe(viewLifecycleOwner) { saved ->
             if (!saved) return@observe
             Toast.makeText(requireContext(), "Profile updated", Toast.LENGTH_SHORT).show()
+            parentFragmentManager.setFragmentResult(
+                RESULT_AVATAR_UPDATED,
+                Bundle().apply {
+                    putBoolean("updated", true)
+                    pickedAvatarBitmap?.let { bmp ->
+                        val f = File(requireContext().cacheDir, "avatar_return_preview.jpg")
+                        f.outputStream().use { out ->
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                        }
+                        putString(KEY_PREVIEW_URI, Uri.fromFile(f).toString())
+                    }
+                }
+            )
             findNavController().popBackStack()
         }
 

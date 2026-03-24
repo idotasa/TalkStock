@@ -1,5 +1,6 @@
 package com.idz.talkstock.features.profile
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.view.View
@@ -11,6 +12,8 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.databinding.FragmentProfileBinding
+import com.idz.talkstock.utils.AvatarImagePreload
+import com.idz.talkstock.utils.extensions.loadLocalAvatarPreview
 import com.idz.talkstock.utils.extensions.loadRemoteImage
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -21,6 +24,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val vm: ProfileViewModel by viewModels()
 
     private lateinit var adapter: ProfileUsersAdapter
+    private var avatarRefreshNeeded: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -66,8 +70,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
             binding.tvDisplayName.text = user.displayName
             binding.tvBio.text = user.email
-
-            binding.ivAvatar.loadRemoteImage(user.avatarUrl, forceRefresh = true)
+            val doRefresh = avatarRefreshNeeded
+            avatarRefreshNeeded = false
+            binding.ivAvatar.loadRemoteImage(
+                user.avatarUrl,
+                showPlaceholder = false,
+                forceRefresh = doRefresh
+            )
+            AvatarImagePreload.preload(requireContext().applicationContext, user.avatarUrl)
         }
 
         vm.suggested.observe(viewLifecycleOwner) { items ->
@@ -78,7 +88,19 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.tvFollowingCount.text = c.toString()
         }
 
-        // Load data (profile reloads in onResume so avatar updates after edit)
+        // After saving in EditProfileFragment, request a forced refresh (same URL can still change bytes).
+        parentFragmentManager.setFragmentResultListener(
+            EditProfileFragment.RESULT_AVATAR_UPDATED,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            avatarRefreshNeeded = true
+            bundle.getString(EditProfileFragment.KEY_PREVIEW_URI)?.let { uriStr ->
+                binding.ivAvatar.loadLocalAvatarPreview(Uri.parse(uriStr))
+            }
+            vm.loadMyProfile()
+        }
+
+        // Load data (regular refresh on resume).
         vm.startFollowingLive()
         vm.loadSuggestedUsers()
     }

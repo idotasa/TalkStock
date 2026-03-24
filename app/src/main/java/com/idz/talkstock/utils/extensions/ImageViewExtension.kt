@@ -5,27 +5,42 @@ import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
+import com.bumptech.glide.Priority
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.signature.ObjectKey
 import com.idz.talkstock.data.repository.ImageCacheRepository
-import com.squareup.picasso.MemoryPolicy
-import com.squareup.picasso.NetworkPolicy
-import com.squareup.picasso.Picasso
-import com.squareup.picasso.Transformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 fun ImageView.loadUrl(url: String) {
     loadRemoteImage(url = url)
 }
 
 /**
- * @param forceRefresh Clear Picasso + Room entry for this URL, then reload (needed when the file at the same Storage URL is replaced).
+ * Shows a local image immediately (e.g. after picking an avatar) while remote URL loads in background.
+ */
+fun ImageView.loadLocalAvatarPreview(uri: Uri) {
+    Glide.with(this)
+        .load(uri)
+        .dontAnimate()
+        .apply(RequestOptions().centerCrop())
+        .into(this)
+}
+
+/**
+ * Glide: memory + disk cache, optional placeholder, fast path from Room file when present.
+ *
+ * @param forceRefresh Same URL with new bytes (e.g. Storage overwrite): bust Glide + Room cache.
  */
 fun ImageView.loadRemoteImage(
     url: String?,
     @DrawableRes placeholderRes: Int = android.R.drawable.sym_def_app_icon,
+    showPlaceholder: Boolean = true,
     fitCenterCrop: Boolean = true,
-    transformation: Transformation? = null,
     forceRefresh: Boolean = false
 ) {
     if (url.isNullOrBlank()) {
@@ -33,20 +48,48 @@ fun ImageView.loadRemoteImage(
         return
     }
 
+    val iv = this
     val owner = findViewTreeLifecycleOwner()
 
-    fun applyPicasso() {
+    fun baseOptions(): RequestOptions {
+        var o = RequestOptions()
+            .priority(Priority.HIGH)
+            .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+        if (fitCenterCrop) o = o.centerCrop()
+        if (showPlaceholder) o = o.placeholder(placeholderRes).error(placeholderRes)
+        else o = o.error(placeholderRes)
         if (forceRefresh) {
-            runCatching { Picasso.get().invalidate(Uri.parse(url)) }
+            o = o.signature(ObjectKey(System.currentTimeMillis()))
+                .skipMemoryCache(true)
         }
-        val req = Picasso.get().load(url).placeholder(placeholderRes).error(placeholderRes)
-        if (forceRefresh) {
-            req.memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE)
-                .networkPolicy(NetworkPolicy.NO_CACHE)
+        return o
+    }
+
+    fun loadWithOptionalThumbnail(cachedFile: File?) {
+        val main = Glide.with(iv)
+            .load(url)
+            .dontAnimate()
+            .apply(baseOptions())
+
+        when {
+            cachedFile != null && cachedFile.exists() -> {
+                val thumb = Glide.with(iv)
+                    .load(cachedFile)
+                    .dontAnimate()
+                    .apply(
+                        RequestOptions()
+                            .priority(Priority.IMMEDIATE)
+                            .diskCacheStrategy(DiskCacheStrategy.NONE)
+                            .skipMemoryCache(false)
+                            .override(128, 128)
+                            .centerCrop()
+                    )
+                main.thumbnail(thumb).into(iv)
+            }
+            else -> {
+                main.thumbnail(0.2f).into(iv)
+            }
         }
-        if (fitCenterCrop) req.fit().centerCrop()
-        if (transformation != null) req.transform(transformation)
-        req.into(this)
     }
 
     if (owner != null) {
@@ -56,7 +99,12 @@ fun ImageView.loadRemoteImage(
                     ImageCacheRepository.invalidate(url)
                 }
             }
-            applyPicasso()
+            val cachedFile = withContext(Dispatchers.IO) {
+                ImageCacheRepository.getCachedFileOrNull(url)
+            }
+            withContext(Dispatchers.Main) {
+                loadWithOptionalThumbnail(cachedFile)
+            }
             withContext(Dispatchers.IO) {
                 try {
                     ImageCacheRepository.getOrDownload(url)
@@ -65,6 +113,6 @@ fun ImageView.loadRemoteImage(
             }
         }
     } else {
-        applyPicasso()
+        loadWithOptionalThumbnail(null)
     }
 }
