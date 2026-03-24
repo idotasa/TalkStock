@@ -36,29 +36,38 @@ data class Post(
         const val PRICE_AT_CREATION_KEY = "priceAtCreation"
         const val LAST_UPDATED_KEY = "lastUpdated"
 
-        fun fromJson(json: Map<String, Any?>): Post {
-            val id = json[ID_KEY] as String
-            val ownerId = (json[OWNER_ID_KEY] ?: json["userId"]) as String
-            val userName = json[USER_NAME_KEY] as String
-            val userProfileImage = (json[USER_PROFILE_IMAGE_KEY] ?: json["userAvatarUrl"]) as String?
-            val content = (json[CONTENT_KEY] ?: json["text"]) as String
-            val imageUrl = json[IMAGE_URL_KEY] as String?
-            val stockSymbol = (json[STOCK_SYMBOL_KEY] ?: json["stockTicker"]) as String?
+        /**
+         * @param documentIdFallback Firestore document id when the stored map has no [ID_KEY] (legacy / partial writes).
+         */
+        fun fromJson(json: Map<String, Any?>, documentIdFallback: String? = null): Post {
+            val id = (json[ID_KEY] as? String)?.trim().orEmpty()
+                .ifBlank { documentIdFallback?.trim().orEmpty() }
             
+            // Support both new structured keys and legacy keys from main safely
+            val ownerId = (json[OWNER_ID_KEY] as? String ?: json["userId"] as? String)?.trim().orEmpty()
+            val userName = (json[USER_NAME_KEY] as? String)?.trim().orEmpty().ifBlank { "Unknown" }
+            val userProfileImage = json[USER_PROFILE_IMAGE_KEY] as? String ?: json["userAvatarUrl"] as? String
+            val content = (json[CONTENT_KEY] as? String ?: json["text"] as? String)?.trim().orEmpty()
+            val imageUrl = json[IMAGE_URL_KEY] as? String
+            val stockSymbol = json[STOCK_SYMBOL_KEY] as? String ?: json["stockTicker"] as? String
+
             val timestampVal = json[TIMESTAMP_KEY]
             val timestamp = when (timestampVal) {
-                is Long -> timestampVal
                 is Timestamp -> timestampVal.toDate().time
+                is Number -> timestampVal.toLong()
                 else -> System.currentTimeMillis()
+            }
+
+            val lastUpdated = when (val v = json[LAST_UPDATED_KEY]) {
+                is Timestamp -> v.toDate().time
+                is Number -> v.toLong()
+                else -> null
             }
 
             val likedBy = (json[LIKED_BY_KEY] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
             val commentsJson = json[COMMENTS_KEY] as? List<*> ?: emptyList<Any>()
             val comments = commentsJson.filterIsInstance<Map<String, Any?>>().map { Comment.fromJson(it) }
-            val priceAtCreation = json[PRICE_AT_CREATION_KEY] as? Double
-            
-            val lastUpdatedTimestamp = json[LAST_UPDATED_KEY] as? Timestamp
-            val lastUpdated = lastUpdatedTimestamp?.toDate()?.time
+            val priceAtCreation = (json[PRICE_AT_CREATION_KEY] as? Number)?.toDouble()
 
             return Post(
                 id = id,
