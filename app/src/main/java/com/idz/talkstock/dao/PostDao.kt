@@ -16,6 +16,9 @@ interface PostDao {
     @Query("SELECT * FROM posts ORDER BY timestamp DESC")
     fun getAllPostsFlow(): Flow<List<Post>>
 
+    @Query("SELECT * FROM posts ORDER BY timestamp DESC LIMIT :limit")
+    fun getAllPostsFlow(limit: Int): Flow<List<Post>>
+
     @Query("SELECT * FROM posts WHERE id = :id")
     suspend fun getPostById(id: String): Post?
 
@@ -24,6 +27,9 @@ interface PostDao {
 
     @Query("SELECT * FROM posts WHERE ownerId IN (:ownerIds) ORDER BY timestamp DESC")
     fun getPostsByOwners(ownerIds: List<String>): Flow<List<Post>>
+
+    @Query("SELECT * FROM posts WHERE ownerId IN (:ownerIds) ORDER BY timestamp DESC LIMIT :limit")
+    fun getPostsByOwners(ownerIds: List<String>, limit: Int): Flow<List<Post>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPosts(vararg posts: Post)

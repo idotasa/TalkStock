@@ -25,4 +25,14 @@
     <color name="stock_gray_bg">#F5F5F5</color>
     <color name="gray">#9E9E9E</color>
     <color name="feed_bg">#F3F4F6</color>
+    <color name="divider">#E5E7EB</color>
+
+    <!-- Filter Chip Colors -->
+    <color name="chip_checked_bg">#3B82F6</color>
+    <color name="chip_checked_text">#FFFFFF</color>
+    <color name="chip_unchecked_bg">#FFFFFF</color>
+    <color name="chip_unchecked_text">#374151</color>
+    <color name="chip_unchecked_stroke">#D1D5DB</color>
+    <color name="chip_checked_icon">#FFFFFF</color>
+    <color name="chip_unchecked_icon">#6B7280</color>
 </resources>

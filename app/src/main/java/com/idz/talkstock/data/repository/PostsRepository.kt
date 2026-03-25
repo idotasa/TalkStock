@@ -33,10 +33,10 @@ class PostsRepository private constructor() {
     }
 
     // Single source of truth for posts
-    fun getAllPosts(): Flow<List<Post>> = database.postDao.getAllPostsFlow()
+    fun getAllPosts(limit: Int): Flow<List<Post>> = database.postDao.getAllPostsFlow(limit)
 
-    fun getPostsByOwners(ownerIds: List<String>): Flow<List<Post>> =
-        database.postDao.getPostsByOwners(ownerIds)
+    fun getPostsByOwners(ownerIds: List<String>, limit: Int): Flow<List<Post>> =
+        database.postDao.getPostsByOwners(ownerIds, limit)
 
     private fun getLastSyncMs(): Long {
         return database.appMetadataDao.getLong(KEY_POSTS_LAST_SYNC_MS) ?: 0L
