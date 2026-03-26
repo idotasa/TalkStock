@@ -51,7 +51,8 @@ class PostsAdapter(
                 binding.ivPostImage.loadRemoteImage(
                     post.imageUrl,
                     placeholderRes = R.drawable.ic_profile_placeholder,
-                    showPlaceholder = false
+                    showPlaceholder = false,
+                    fitCenterCrop = false
                 )
             } else {
                 binding.ivPostImage.visibility = View.GONE
