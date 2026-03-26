@@ -93,6 +93,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             binding.tvFollowingCount.text = c.toString()
         }
 
+        vm.postsCountUi.observe(viewLifecycleOwner) { c ->
+            binding.tvPostsCount.text = c.toString()
+        }
+
+        vm.followersCountUi.observe(viewLifecycleOwner) { c ->
+            binding.tvFollowersCount.text = c.toString()
+        }
+
         // After saving in EditProfileFragment, request a forced refresh (same URL can still change bytes).
         parentFragmentManager.setFragmentResultListener(
             EditProfileFragment.RESULT_AVATAR_UPDATED,
