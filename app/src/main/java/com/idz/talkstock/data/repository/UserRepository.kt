@@ -239,4 +239,26 @@ class UserRepository private constructor() {
                 onUpdate(ids)
             }
     }
+
+    /**
+     * Listen to followers list for a given user id.
+     * We store followers under: users/{userId}/followers/{followerId}
+     */
+    fun listenFollowersIds(
+        userId: String,
+        onUpdate: (Set<String>) -> Unit,
+        onError: (Exception) -> Unit
+    ): ListenerRegistration? {
+        return db.collection(USERS_COLLECTION)
+            .document(userId)
+            .collection("followers")
+            .addSnapshotListener { snap, e ->
+                if (e != null) {
+                    onError(e)
+                    return@addSnapshotListener
+                }
+                val ids = snap?.documents?.map { it.id }?.toSet() ?: emptySet()
+                onUpdate(ids)
+            }
+    }
 }

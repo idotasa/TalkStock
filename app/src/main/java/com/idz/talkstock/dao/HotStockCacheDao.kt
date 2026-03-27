@@ -9,7 +9,7 @@ import com.idz.talkstock.model.HotStockCacheEntity
 @Dao
 interface HotStockCacheDao {
 
-    @Query("SELECT * FROM hot_stocks_cache ORDER BY percentChange DESC")
+    @Query("SELECT * FROM hot_stocks_cache ORDER BY abs(percentChange) DESC, symbol ASC")
     suspend fun getAll(): List<HotStockCacheEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

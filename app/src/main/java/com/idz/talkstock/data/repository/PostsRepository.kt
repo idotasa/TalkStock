@@ -1,6 +1,7 @@
 package com.idz.talkstock.data.repository
 
 import android.graphics.Bitmap
+import androidx.lifecycle.LiveData
 import com.idz.talkstock.base.Completion
 import com.idz.talkstock.dao.AppLocalDB
 import com.idz.talkstock.dao.AppLocalDbRepository
@@ -34,6 +35,9 @@ class PostsRepository private constructor() {
 
     // Single source of truth for posts
     fun getAllPosts(limit: Int): Flow<List<Post>> = database.postDao.getAllPostsFlow(limit)
+
+    fun getPostsByUserId(userId: String): LiveData<MutableList<Post>> =
+        database.postDao.getPostsByUserId(userId)
 
     fun getPostsByOwners(ownerIds: List<String>, limit: Int): Flow<List<Post>> =
         database.postDao.getPostsByOwners(ownerIds, limit)

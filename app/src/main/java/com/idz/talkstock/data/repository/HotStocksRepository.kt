@@ -6,6 +6,7 @@ import com.idz.talkstock.model.HotStockCacheEntity
 import com.idz.talkstock.model.HotStockItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 class HotStocksRepository {
 
@@ -18,13 +19,17 @@ class HotStocksRepository {
 
         val list = NetworkClient.fmpClient.getMarketList()
 
-        val top10 = list.mapNotNull { g ->
+        val top10 = list
+            .mapNotNull { g ->
             val symbol = g.symbol ?: return@mapNotNull null
             val name = g.name ?: symbol
             val price = g.price ?: return@mapNotNull null
             val pct = parseChangesPercentage(g.changesPercentage) ?: 0.0
             HotStockItem(symbol, name, price, pct)
-        }.take(10)
+            }
+            // "Top 10 trending" = biggest movers. Use abs so both gainers and losers can rank.
+            .sortedWith(compareByDescending<HotStockItem> { abs(it.percentChange) }.thenBy { it.symbol })
+            .take(10)
 
         val now = System.currentTimeMillis()
         val entities = top10.map {
