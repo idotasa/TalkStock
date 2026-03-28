@@ -2,7 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="ic_launcher_background">#1B5E20</color>
+    <!-- Same blue as login logo card (#3B82F6 = primary_blue); literal avoids extra resolve at boot -->
+    <color name="ic_launcher_background">#3B82F6</color>
 
     <!-- TalkStock Brand Colors -->
     <color name="primary_blue">#3B82F6</color>
