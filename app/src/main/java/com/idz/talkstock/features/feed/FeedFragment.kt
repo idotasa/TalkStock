@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.idz.talkstock.R
@@ -53,7 +54,19 @@ class FeedFragment : Fragment() {
                 val bottomSheet = CommentsBottomSheetFragment.newInstance(post.id)
                 bottomSheet.show(childFragmentManager, "CommentsBottomSheet")
             },
-            onDeleteClick = { post -> viewModel.deletePost(post) }
+            onDeleteClick = { post -> viewModel.deletePost(post) },
+            onEditClick = { post ->
+                val bundle = Bundle().apply {
+                    putString(com.idz.talkstock.features.post.EditPostFragment.ARG_POST_ID, post.id)
+                    putString(com.idz.talkstock.features.post.EditPostFragment.ARG_POST_TEXT, post.content)
+                    putString(com.idz.talkstock.features.post.EditPostFragment.ARG_POST_TICKER, post.stockSymbol)
+                    putString(com.idz.talkstock.features.post.EditPostFragment.ARG_POST_IMAGE, post.imageUrl)
+                }
+                findNavController().navigate(
+                    R.id.action_feedFragment_to_editPostFragment,
+                    bundle
+                )
+            }
         )
 
         binding?.recyclerView?.apply {

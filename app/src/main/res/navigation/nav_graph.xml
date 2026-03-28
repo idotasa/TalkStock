@@ -98,6 +98,10 @@
             android:name="postTicker"
             app:argType="string"
             app:nullable="true" />
+        <argument
+            android:name="postImage"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <!-- Profile Edit -->

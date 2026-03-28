@@ -21,7 +21,8 @@ class PostsAdapter(
     private val currentUserId: String?,
     private val onLikeClick: (Post) -> Unit,
     private val onCommentClick: (Post) -> Unit,
-    private val onDeleteClick: (Post) -> Unit
+    private val onDeleteClick: (Post) -> Unit,
+    private val onEditClick: (Post) -> Unit
 ) : ListAdapter<PostUi, PostsAdapter.PostViewHolder>(PostDiffCallback()) {
 
     inner class PostViewHolder(private val binding: ItemPostBinding) :
@@ -63,18 +64,26 @@ class PostsAdapter(
                 binding.btnMore.visibility = View.VISIBLE
                 binding.btnMore.setOnClickListener { view ->
                     val popup = android.widget.PopupMenu(view.context, view)
+                    popup.menu.add(0, 0, 0, "Edit")
                     val deleteTitle = android.text.SpannableString("Delete")
                     deleteTitle.setSpan(
                         android.text.style.ForegroundColorSpan(android.graphics.Color.RED),
                         0, deleteTitle.length, 0
                     )
-                    popup.menu.add(0, 1, 0, deleteTitle)
+                    popup.menu.add(0, 1, 1, deleteTitle)
                     
                     popup.setOnMenuItemClickListener {
-                        if (it.itemId == 1) {
-                            onDeleteClick(post)
-                            true
-                        } else false
+                        when (it.itemId) {
+                            0 -> {
+                                onEditClick(post)
+                                true
+                            }
+                            1 -> {
+                                onDeleteClick(post)
+                                true
+                            }
+                            else -> false
+                        }
                     }
                     popup.show()
                 }
