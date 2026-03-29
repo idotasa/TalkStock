@@ -19,11 +19,11 @@ data class Comment(
                 else -> System.currentTimeMillis()
             }
             return Comment(
-                id = json["id"] as String,
-                ownerId = json["ownerId"] as String,
-                userName = json["userName"] as String,
-                userProfileImage = json["userProfileImage"] as String?,
-                content = json["content"] as String,
+                id = (json["id"] as? String).orEmpty(),
+                ownerId = (json["ownerId"] as? String).orEmpty(),
+                userName = (json["userName"] as? String) ?: "Anonymous",
+                userProfileImage = json["userProfileImage"] as? String?,
+                content = (json["content"] as? String).orEmpty(),
                 timestamp = timestamp
             )
         }
