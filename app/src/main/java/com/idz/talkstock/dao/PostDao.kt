@@ -6,6 +6,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.idz.talkstock.model.Post
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,15 @@ interface PostDao {
 
     @Delete
     suspend fun deletePost(post: Post)
+
+    @Query("DELETE FROM posts WHERE id IN (:ids)")
+    suspend fun deletePostsByIds(ids: List<String>)
+
+    @Transaction
+    suspend fun syncPosts(toUpsert: List<Post>, toDelete: List<String>) {
+        if (toUpsert.isNotEmpty()) insertPosts(*toUpsert.toTypedArray())
+        if (toDelete.isNotEmpty()) deletePostsByIds(toDelete)
+    }
     
     @Query("DELETE FROM posts")
     suspend fun deleteAll()

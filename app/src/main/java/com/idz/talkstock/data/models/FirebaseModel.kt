@@ -3,6 +3,8 @@ package com.idz.talkstock.data.models
 import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
 import com.idz.talkstock.base.Completion
 import com.idz.talkstock.base.PostCompletion
@@ -16,6 +18,34 @@ class FirebaseModel {
     private companion object COLLECTIONS {
         const val TAG = "FirebaseModel"
         const val POSTS = "posts"
+    }
+    
+    fun listenToPosts(since: Long, onSync: (List<Post>, List<String>) -> Unit): ListenerRegistration {
+        return db.collection(POSTS)
+            .whereGreaterThanOrEqualTo(Post.LAST_UPDATED_KEY, Timestamp(since / 1000, 0))
+            .addSnapshotListener { snapshots, e ->
+                if (e != null) {
+                    Log.w(TAG, "Listen failed.", e)
+                    return@addSnapshotListener
+                }
+
+                val toUpsert = mutableListOf<Post>()
+                val toDelete = mutableListOf<String>()
+
+                for (dc in snapshots!!.documentChanges) {
+                    val doc = dc.document
+                    val post = Post.fromJsonOrNull(doc.data, doc.id)
+                    when (dc.type) {
+                        DocumentChange.Type.ADDED, DocumentChange.Type.MODIFIED -> {
+                            post?.let { toUpsert.add(it) }
+                        }
+                        DocumentChange.Type.REMOVED -> {
+                            toDelete.add(doc.id)
+                        }
+                    }
+                }
+                onSync(toUpsert, toDelete)
+            }
     }
 
     fun getAllPosts(since: Long, completion: PostsCompletion) {
