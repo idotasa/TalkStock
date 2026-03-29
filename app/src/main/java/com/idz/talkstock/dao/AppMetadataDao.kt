@@ -10,8 +10,8 @@ import com.idz.talkstock.model.AppMetadataEntity
 interface AppMetadataDao {
 
     @Query("SELECT longValue FROM app_metadata WHERE key = :key LIMIT 1")
-    fun getLong(key: String): Long?
+    suspend fun getLong(key: String): Long?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsert(entity: AppMetadataEntity)
+    suspend fun upsert(entity: AppMetadataEntity)
 }

@@ -73,7 +73,15 @@ class FeedViewModel : ViewModel() {
     private val _selectedUserName = MutableStateFlow<String?>(null)
 
     init {
+        viewModelScope.launch {
+            repository.startPostsSync()
+        }
         loadFollowingIds()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        repository.clearListeners()
     }
 
     // ---- Unfiltered posts (shared across subscribers) ----

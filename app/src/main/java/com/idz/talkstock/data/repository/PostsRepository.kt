@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData
 import com.idz.talkstock.base.Completion
 import com.idz.talkstock.dao.AppLocalDB
 import com.idz.talkstock.dao.AppLocalDbRepository
+import com.google.firebase.firestore.ListenerRegistration
 import com.idz.talkstock.data.models.FirebaseModel
 import com.idz.talkstock.data.models.FirebaseStorageModel
 import com.idz.talkstock.data.networking.NetworkClient
@@ -23,6 +24,7 @@ class PostsRepository private constructor() {
 
     private val database: AppLocalDbRepository = AppLocalDB.db
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var postsListener: ListenerRegistration? = null
 
     private val activeFetches = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<StockQuoteEntity?>>()
 
@@ -42,31 +44,57 @@ class PostsRepository private constructor() {
     fun getPostsByOwners(ownerIds: List<String>, limit: Int): Flow<List<Post>> =
         database.postDao.getPostsByOwners(ownerIds, limit)
 
-    private fun getLastSyncMs(): Long {
+    private suspend fun getLastSyncMs(): Long {
         return database.appMetadataDao.getLong(KEY_POSTS_LAST_SYNC_MS) ?: 0L
     }
 
     private fun setLastSyncMs(value: Long) {
-        database.appMetadataDao.upsert(AppMetadataEntity(KEY_POSTS_LAST_SYNC_MS, value))
+        scope.launch {
+            database.appMetadataDao.upsert(AppMetadataEntity(KEY_POSTS_LAST_SYNC_MS, value))
+        }
     }
 
     suspend fun refreshPostsFromRemote() = withContext(Dispatchers.IO) {
-        val lastUpdated = getLastSyncMs()
-        val posts = suspendCancellableCoroutine { cont ->
-            firebaseModel.getAllPosts(lastUpdated) { list ->
-                cont.resume(list)
-            }
-        }
-        var latestUpdateTime = lastUpdated
-        for (post in posts) {
-            database.postDao.insertPosts(post)
-            post.lastUpdated?.let { postLastUpdated ->
-                if (latestUpdateTime < postLastUpdated) {
-                    latestUpdateTime = postLastUpdated
+        startPostsSync()
+    }
+
+    suspend fun startPostsSync() = withContext(Dispatchers.IO) {
+        if (postsListener != null) return@withContext // Already listening
+
+        val lastSync = getLastSyncMs()
+        
+        // Firestore addSnapshotListener must be called from Main thread if we want it to report 
+        // back on Main by default, but since we launch a scope inside the listener anyway,
+        // it doesn't matter too much. 
+        withContext(Dispatchers.Main) {
+            if (postsListener != null) return@withContext
+            postsListener = firebaseModel.listenToPosts(lastSync) { toUpsert, toDelete ->
+                scope.launch {
+                    if (toUpsert.isNotEmpty() || toDelete.isNotEmpty()) {
+                        var latestUpdate = lastSync
+                        
+                        // Room Transaction Logic
+                        database.postDao.syncPosts(toUpsert, toDelete)
+
+                        if (toUpsert.isNotEmpty()) {
+                            val maxUpdated = toUpsert.mapNotNull { it.lastUpdated }.maxOrNull()
+                            if (maxUpdated != null && maxUpdated > latestUpdate) {
+                                latestUpdate = maxUpdated
+                            }
+                        }
+                        
+                        if (latestUpdate > lastSync) {
+                            setLastSyncMs(latestUpdate)
+                        }
+                    }
                 }
             }
         }
-        setLastSyncMs(latestUpdateTime)
+    }
+
+    fun clearListeners() {
+        postsListener?.remove()
+        postsListener = null
     }
 
     // Logic: Check Room -> If stale/missing -> Fetch from API (with de-duplication) -> Update Room
