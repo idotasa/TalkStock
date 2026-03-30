@@ -1,7 +1,11 @@
 package com.idz.talkstock.data.repository
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.lifecycle.LiveData
+import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.QuerySnapshot
 import com.idz.talkstock.base.Completion
 import com.idz.talkstock.dao.AppLocalDB
 import com.idz.talkstock.dao.AppLocalDbRepository
@@ -13,6 +17,8 @@ import com.idz.talkstock.model.Post
 import com.idz.talkstock.model.StockQuoteEntity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
 
 class PostsRepository private constructor() {
@@ -26,11 +32,73 @@ class PostsRepository private constructor() {
 
     private val activeFetches = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<StockQuoteEntity?>>()
 
+    private var postsListenerRegistration: ListenerRegistration? = null
+    private var isFirstSnapshot = true
+    private val snapshotMutex = Mutex()
+
     companion object {
+        private const val TAG = "PostsRepository"
         const val KEY_POSTS_LAST_SYNC_MS = "posts_last_sync_ms"
         const val STOCK_QUOTE_STALE_MS = 300000L // 5 minutes
 
         val shared = PostsRepository()
+    }
+
+    // === Real-time sync: Firebase -> Room ===
+
+    fun startRealtimeSync() {
+        if (postsListenerRegistration != null) return
+        isFirstSnapshot = true
+        postsListenerRegistration = firebaseModel.listenAllPosts(
+            onSnapshot = { snapshot ->
+                scope.launch { handlePostsSnapshot(snapshot) }
+            },
+            onError = { e ->
+                Log.e(TAG, "Realtime posts sync error", e)
+                postsListenerRegistration?.remove()
+                postsListenerRegistration = null
+            }
+        )
+    }
+
+    fun stopRealtimeSync() {
+        postsListenerRegistration?.remove()
+        postsListenerRegistration = null
+    }
+
+    private suspend fun handlePostsSnapshot(snapshot: QuerySnapshot) = snapshotMutex.withLock {
+        if (isFirstSnapshot) {
+            isFirstSnapshot = false
+            val remoteIds = snapshot.documents.map { it.id }.toSet()
+            val localIds = database.postDao.getAllPostIds().toSet()
+            val zombieIds = localIds - remoteIds
+            for (zombieId in zombieIds) {
+                val localPost = database.postDao.getPostById(zombieId)
+                database.postDao.deletePostById(zombieId)
+                localPost?.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                    ImageCacheRepository.invalidate(url)
+                }
+            }
+        }
+
+        for (change in snapshot.documentChanges) {
+            val doc = change.document
+            when (change.type) {
+                DocumentChange.Type.ADDED,
+                DocumentChange.Type.MODIFIED -> {
+                    Post.fromJsonOrNull(doc.data, doc.id)?.let { post ->
+                        database.postDao.insertPosts(post)
+                    }
+                }
+                DocumentChange.Type.REMOVED -> {
+                    val localPost = database.postDao.getPostById(doc.id)
+                    database.postDao.deletePostById(doc.id)
+                    localPost?.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                        ImageCacheRepository.invalidate(url)
+                    }
+                }
+            }
+        }
     }
 
     // Single source of truth for posts

@@ -1,7 +1,9 @@
 package com.idz.talkstock.data.repository
 
 import android.graphics.Bitmap
+import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.Source
 import com.idz.talkstock.base.BooleanCompletion
@@ -15,6 +17,11 @@ import java.util.concurrent.Executors
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 
 
 class UserRepository private constructor() {
@@ -26,12 +33,88 @@ class UserRepository private constructor() {
     private val executor = Executors.newSingleThreadExecutor()
     private val database: AppLocalDbRepository = AppLocalDB.db
 
+    private var userListenerRegistration: ListenerRegistration? = null
+    private var observedUserIds: Set<String> = emptySet()
+
     companion object {
+        private const val TAG = "UserRepository"
         val shared = UserRepository()
         private const val USERS_COLLECTION = "users"
         fun userAvatarPath(uid: String): String = "users/$uid/avatar.jpg"
         fun postImagePath(uid: String, postId: String): String = "users/$uid/posts/$postId.jpg"
+    }
 
+    // ===== REACTIVE USER CACHE =====
+
+    fun getUsersByIdsFlow(ids: List<String>): Flow<List<User>> {
+        return database.userDao.getUsersByIdsFlow(ids)
+    }
+
+    /**
+     * Sets up a Firestore real-time listener for the given user IDs.
+     * Any remote changes (e.g. avatar updates) are written to Room,
+     * which in turn triggers [getUsersByIdsFlow] emissions.
+     */
+    fun observeUsersRemote(userIds: Set<String>) {
+        if (userIds == observedUserIds) return
+        observedUserIds = userIds
+
+        userListenerRegistration?.remove()
+        userListenerRegistration = null
+        if (userIds.isEmpty()) return
+
+        // Firestore whereIn supports max 30 values per query
+        val firstChunk = userIds.toList().take(30)
+
+        userListenerRegistration = db.collection(USERS_COLLECTION)
+            .whereIn(FieldPath.documentId(), firstChunk)
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    Log.e(TAG, "User listener error", error)
+                    return@addSnapshotListener
+                }
+                snap?.documents?.forEach { doc ->
+                    doc.data?.let { data ->
+                        val user = User.fromJson(data)
+                        executor.execute { database.userDao.insertUser(user) }
+                    }
+                }
+            }
+    }
+
+    /**
+     * One-time batch fetch for user IDs not yet in Room.
+     * After insertion, Room Flows will automatically emit.
+     */
+    suspend fun ensureUsersLoaded(userIds: Set<String>) = withContext(Dispatchers.IO) {
+        val existingIds = database.userDao.getExistingUserIds(userIds.toList()).toSet()
+        val missingIds = (userIds - existingIds).toList()
+        if (missingIds.isEmpty()) return@withContext
+
+        for (chunk in missingIds.chunked(30)) {
+            try {
+                val users = suspendCancellableCoroutine<List<User>> { cont ->
+                    db.collection(USERS_COLLECTION)
+                        .whereIn(FieldPath.documentId(), chunk)
+                        .get()
+                        .addOnSuccessListener { snap ->
+                            cont.resume(snap.documents.mapNotNull { doc ->
+                                doc.data?.let(User::fromJson)
+                            })
+                        }
+                        .addOnFailureListener { cont.resume(emptyList()) }
+                }
+                users.forEach { database.userDao.insertUser(it) }
+            } catch (e: Exception) {
+                Log.e(TAG, "ensureUsersLoaded chunk failed", e)
+            }
+        }
+    }
+
+    fun stopObservingUsers() {
+        userListenerRegistration?.remove()
+        userListenerRegistration = null
+        observedUserIds = emptySet()
     }
 
     // ===== AUTH =====

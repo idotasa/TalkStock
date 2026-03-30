@@ -3,6 +3,8 @@ package com.idz.talkstock.data.models
 import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.firestore
 import com.idz.talkstock.base.Completion
 import com.idz.talkstock.base.PostCompletion
@@ -76,6 +78,20 @@ class FirebaseModel {
             .update(Post.COMMENTS_KEY, com.google.firebase.firestore.FieldValue.arrayUnion(comment.toJson))
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { onFailure(it) }
+    }
+
+    fun listenAllPosts(
+        onSnapshot: (QuerySnapshot) -> Unit,
+        onError: (Exception) -> Unit
+    ): ListenerRegistration {
+        return db.collection(POSTS)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error)
+                    return@addSnapshotListener
+                }
+                snapshot?.let(onSnapshot)
+            }
     }
 
     fun getPostById(id: String, completion: PostCompletion) {
