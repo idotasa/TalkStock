@@ -52,14 +52,16 @@ class CommentsBottomSheetFragment : BottomSheetDialogFragment() {
         rvComments.adapter = commentsAdapter
 
         viewModel.posts.observe(viewLifecycleOwner) { posts ->
-            // Filter to find current post's new data
-            val myPost = posts.find { it.post.id == postId }?.post
-            if (myPost != null) {
-                // sort by timestamp ascending
-                commentsAdapter.submitList(myPost.comments.sortedBy { it.timestamp })
-                if (myPost.comments.isNotEmpty()) {
-                    rvComments.scrollToPosition(myPost.comments.size - 1)
+            val postUi = posts.find { it.post.id == postId } ?: return@observe
+            val avatarMap = postUi.commentAvatars
+            val commentUis = postUi.post.comments
+                .sortedBy { it.timestamp }
+                .map { comment ->
+                    CommentUi(comment, avatarMap[comment.ownerId] ?: comment.userProfileImage)
                 }
+            commentsAdapter.submitList(commentUis)
+            if (commentUis.isNotEmpty()) {
+                rvComments.scrollToPosition(commentUis.size - 1)
             }
         }
 

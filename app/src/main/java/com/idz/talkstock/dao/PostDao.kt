@@ -39,7 +39,13 @@ interface PostDao {
 
     @Delete
     suspend fun deletePost(post: Post)
-    
+
+    @Query("DELETE FROM posts WHERE id = :postId")
+    suspend fun deletePostById(postId: String)
+
+    @Query("SELECT id FROM posts")
+    suspend fun getAllPostIds(): List<String>
+
     @Query("DELETE FROM posts")
     suspend fun deleteAll()
 }

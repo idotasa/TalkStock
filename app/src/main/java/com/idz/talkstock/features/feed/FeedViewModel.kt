@@ -1,12 +1,15 @@
 package com.idz.talkstock.features.feed
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.firestore.ListenerRegistration
 import com.idz.talkstock.data.repository.PostsRepository
 import com.idz.talkstock.data.repository.UserRepository
+import com.idz.talkstock.model.Comment
 import com.idz.talkstock.model.Post
 import com.idz.talkstock.model.StockQuoteEntity
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -25,7 +29,14 @@ import kotlinx.coroutines.launch
 data class PostUi(
     val post: Post,
     val quote: StockQuoteEntity? = null,
-    val performance: Double? = null
+    val performance: Double? = null,
+    val resolvedAvatarUrl: String? = null,
+    val commentAvatars: Map<String, String?> = emptyMap()
+)
+
+data class CommentUi(
+    val comment: Comment,
+    val resolvedAvatarUrl: String?
 )
 
 enum class TimeRange { ALL_TIME, TODAY, THIS_WEEK, THIS_MONTH }
@@ -72,8 +83,11 @@ class FeedViewModel : ViewModel() {
 
     private val _selectedUserName = MutableStateFlow<String?>(null)
 
+    private var followingRegistration: ListenerRegistration? = null
+
     init {
-        loadFollowingIds()
+        repository.startRealtimeSync()
+        startListeningFollowingIds()
     }
 
     // ---- Unfiltered posts (shared across subscribers) ----
@@ -89,6 +103,7 @@ class FeedViewModel : ViewModel() {
                 repository.getPostsByOwners(feedIds, limit)
             }
         }.enrichWithQuotes()
+         .enrichWithUserAvatars()
     }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
     fun loadMore() {
@@ -196,7 +211,6 @@ class FeedViewModel : ViewModel() {
             _error.value = null
             try {
                 repository.refreshPostsFromRemote()
-                loadFollowingIds()
             } catch (e: Exception) {
                 _error.value = "Failed to refresh posts"
             } finally {
@@ -233,12 +247,20 @@ class FeedViewModel : ViewModel() {
         repository.deletePost(post) { }
     }
 
+    override fun onCleared() {
+        super.onCleared()
+        followingRegistration?.remove()
+        UserRepository.shared.stopObservingUsers()
+    }
+
     // --- Private helpers ---
 
-    private fun loadFollowingIds() {
-        UserRepository.shared.getFollowingIds { ids ->
-            _followingIds.value = ids
-        }
+    private fun startListeningFollowingIds() {
+        followingRegistration?.remove()
+        followingRegistration = UserRepository.shared.listenFollowingIds(
+            onUpdate = { ids -> _followingIds.value = ids },
+            onError = { e -> Log.e("FeedViewModel", "Following listener error", e) }
+        )
     }
 
     private fun buildFeedIds(followingIds: Set<String>): List<String> {
@@ -286,6 +308,42 @@ class FeedViewModel : ViewModel() {
                     ((currentQuote.price - post.priceAtCreation) / post.priceAtCreation) * 100
                 } else null
                 PostUi(post, currentQuote, perf)
+            }
+        }
+    }
+
+    /**
+     * Resolves live avatars for post owners and comment authors from the User table.
+     * Firestore snapshot listener keeps Room up-to-date so avatar changes propagate
+     * in real time without extra network calls on each bind.
+     */
+    private fun Flow<List<PostUi>>.enrichWithUserAvatars(): Flow<List<PostUi>> {
+        return this.flatMapLatest { posts ->
+            val userIds = mutableSetOf<String>()
+            posts.forEach { postUi ->
+                userIds.add(postUi.post.ownerId)
+                postUi.post.comments.forEach { userIds.add(it.ownerId) }
+            }
+
+            if (userIds.isEmpty()) return@flatMapLatest flowOf(posts)
+
+            UserRepository.shared.observeUsersRemote(userIds)
+            viewModelScope.launch(Dispatchers.IO) {
+                UserRepository.shared.ensureUsersLoaded(userIds)
+            }
+
+            UserRepository.shared.getUsersByIdsFlow(userIds.toList()).map { users ->
+                val userMap = users.associateBy { it.id }
+                posts.map { postUi ->
+                    val owner = userMap[postUi.post.ownerId]
+                    val commentAvatarMap = postUi.post.comments.associate { c ->
+                        c.ownerId to (userMap[c.ownerId]?.avatarUrl ?: c.userProfileImage)
+                    }
+                    postUi.copy(
+                        resolvedAvatarUrl = owner?.avatarUrl ?: postUi.post.userProfileImage,
+                        commentAvatars = commentAvatarMap
+                    )
+                }
             }
         }
     }

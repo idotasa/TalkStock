@@ -39,9 +39,9 @@ class PostsAdapter(
             binding.tvLikeCount.text = post.likedBy.size.toString()
             binding.tvCommentCount.text = post.comments.size.toString()
 
-            // Avatar
+            // Avatar — resolved from live User data; falls back to stored value
             binding.ivUserAvatar.loadRemoteImage(
-                post.userProfileImage,
+                postUi.resolvedAvatarUrl ?: post.userProfileImage,
                 placeholderRes = R.drawable.ic_profile_placeholder,
                 showPlaceholder = true
             )
