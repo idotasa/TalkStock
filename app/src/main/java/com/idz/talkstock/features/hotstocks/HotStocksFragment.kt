@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.idz.talkstock.R
 import com.idz.talkstock.data.repository.HotStocksRepository
 import com.idz.talkstock.databinding.FragmentHotStocksBinding
+import com.idz.talkstock.features.stockdetails.StockDetailsBottomSheet
 
 class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
 
@@ -26,7 +27,19 @@ class HotStocksFragment : Fragment(R.layout.fragment_hot_stocks) {
         vm = ViewModelProvider(this, HotStocksVmFactory(repo))[HotStocksViewModel::class.java]
 
         adapter = HotStocksAdapter { symbol ->
-            Toast.makeText(requireContext(), "Clicked: $symbol", Toast.LENGTH_SHORT).show()
+            val item = (vm.state.value as? HotStocksState.Ready)?.items?.find { it.symbol == symbol }
+            if (item != null) {
+                val sheet = StockDetailsBottomSheet.newInstance(
+                    symbol = item.symbol,
+                    company = item.name,
+                    isInWatchlist = false,
+                    priceText = String.format("$%.2f", item.price),
+                    changeText = "--",
+                    percentText = String.format("%+.2f%%", item.percentChange),
+                    isUp = item.percentChange >= 0
+                )
+                sheet.show(childFragmentManager, "StockDetails")
+            }
         }
 
         binding.recyclerHotStocks.layoutManager = LinearLayoutManager(requireContext())
